@@ -1,0 +1,6 @@
+{
+  "name": "Anime Explorer",
+  "description": "An interactive anime portal with 3D tilt cards, Jikan API search, user favorites, ratings and reviews, offline support, and custom viewing reminders.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
