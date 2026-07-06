@@ -25,9 +25,11 @@ import {
   Github,
   Newspaper,
   ChevronRight,
-  BookMarked
+  BookMarked,
+  Map as MapIcon
 } from 'lucide-react';
 import { JikanAnime, ViewingReminder, InAppNotification } from './types';
+import ContentIndex from './components/ContentIndex';
 import { fetchJikan, cache } from './lib/cache';
 import ThreeDBackground from './components/ThreeDBackground';
 import ThreeDCarousel from './components/ThreeDCarousel';
@@ -58,6 +60,7 @@ export default function App() {
   const [selectedStudioId, setSelectedStudioId] = useState<number | null>(null);
   const [sortBy, setSortBy] = useState<'default' | 'rating' | 'popularity' | 'release'>('default');
   const [activeStudioProfile, setActiveStudioProfile] = useState<{ id: number; name: string } | null>(null);
+  const [isContentIndexOpen, setIsContentIndexOpen] = useState(false);
   
   // Prevent duplicate keys when rendering arrays of anime elements
   const uniqueAnimeList = useMemo(() => {
@@ -228,11 +231,42 @@ export default function App() {
       setTheme('light');
     }
 
-    // Parse deep-linking query params for Google sitemap indexability
+    // Parse deep-linking query params for Google sitemap sitemap indexability
     const params = new URLSearchParams(window.location.search);
     const articleId = params.get('article');
     if (articleId) {
       setActiveCategory('articles');
+    }
+
+    const catParam = params.get('category') || params.get('cat');
+    if (catParam) {
+      const validCats = ['season', 'top', 'favorites', 'reminders', 'schedule', 'manga', 'watch', 'about', 'articles', 'wiki'];
+      if (validCats.includes(catParam)) {
+        setActiveCategory(catParam as any);
+      }
+    }
+
+    const studioParam = params.get('studio');
+    if (studioParam) {
+      const studioId = parseInt(studioParam, 10);
+      if (!isNaN(studioId)) {
+        const knownStudios = [
+          { id: 569, name: 'MAPPA' },
+          { id: 43, name: 'ufotable' },
+          { id: 2, name: 'Kyoto Animation' },
+          { id: 857, name: 'Wit Studio' },
+          { id: 21, name: 'Studio Ghibli' },
+          { id: 11, name: 'Madhouse' },
+          { id: 4, name: 'Bones' },
+          { id: 18, name: 'Toei Animation' },
+        ];
+        const found = knownStudios.find(s => s.id === studioId);
+        if (found) {
+          setActiveStudioProfile(found);
+        } else {
+          setActiveStudioProfile({ id: studioId, name: 'Studio' });
+        }
+      }
     }
 
     const animeIdStr = params.get('anime') || params.get('id');
@@ -258,6 +292,33 @@ export default function App() {
     }
     localStorage.setItem('anime_theme', theme);
   }, [theme]);
+
+  // Sync activeCategory to URL query parameters for SEO crawlers and shareability
+  useEffect(() => {
+    if (activeCategory) {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get('category') !== activeCategory) {
+        url.searchParams.set('category', activeCategory);
+        window.history.pushState({}, '', url.toString());
+      }
+    }
+  }, [activeCategory]);
+
+  // Sync activeStudioProfile to URL query parameters for SEO crawlers and shareability
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (activeStudioProfile) {
+      if (url.searchParams.get('studio') !== activeStudioProfile.id.toString()) {
+        url.searchParams.set('studio', activeStudioProfile.id.toString());
+        window.history.pushState({}, '', url.toString());
+      }
+    } else {
+      if (url.searchParams.has('studio')) {
+        url.searchParams.delete('studio');
+        window.history.pushState({}, '', url.toString());
+      }
+    }
+  }, [activeStudioProfile]);
 
   // Web Speech API Voice Search Support
   const [isListening, setIsListening] = useState(false);
@@ -678,7 +739,11 @@ export default function App() {
     }`} id="main-app-container">
       
       {/* Dynamic SEO & OpenGraph Meta tags manager */}
-      <SEOManager selectedAnime={selectedAnime} />
+      <SEOManager 
+        selectedAnime={selectedAnime} 
+        activeStudioProfile={activeStudioProfile}
+        activeCategory={activeCategory}
+      />
       
       {/* 3D Interactive Background (Supports Constellation & Warp Field Modes) */}
       <ThreeDBackground mode={backgroundStyle} />
@@ -1202,16 +1267,209 @@ export default function App() {
             ) : activeCategory === 'articles' ? (
               <EditorialArticles theme={theme} />
             ) : uniqueAnimeList.length === 0 ? (
-              <div className="text-center py-20 bg-slate-900/10 border border-slate-850 rounded-2xl max-w-lg mx-auto p-6 space-y-3" id="empty-state-grid">
-                <Compass className="w-12 h-12 text-slate-750 mx-auto" />
-                <h3 className="font-sans font-bold text-slate-300 text-sm tracking-wide uppercase">No anime titles found</h3>
-                <p className="text-xs text-slate-400 leading-relaxed">
-                  {activeCategory === 'favorites'
-                    ? "Your favorite folder is currently empty. Star titles to build your list!"
-                    : activeCategory === 'reminders'
-                    ? "You don't have active viewing reminders scheduled yet. Plan a watcher to display items here."
-                    : "We couldn't find matches. Try adjusting search spelling."}
-                </p>
+              <div className="space-y-12" id="empty-state-container">
+                {/* 1. Header Card explaining status */}
+                <div className={`text-center py-10 border rounded-2xl max-w-2xl mx-auto p-6 space-y-3 ${
+                  theme === 'light' ? 'bg-white border-slate-200' : 'bg-[#12121e]/80 border-white/5'
+                }`} id="empty-state-grid">
+                  <Compass className="w-10 h-10 text-purple-500 mx-auto animate-spin" style={{ animationDuration: '8s' }} />
+                  <h3 className={`font-sans font-black text-sm tracking-wide uppercase ${theme === 'light' ? 'text-slate-800' : 'text-slate-200'}`}>
+                    {activeCategory === 'favorites' ? 'My Library Favorites is Empty' : activeCategory === 'reminders' ? 'Active Watch List is Empty' : 'No Anime Titles Found'}
+                  </h3>
+                  <p className={`text-xs leading-relaxed max-w-md mx-auto ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>
+                    {activeCategory === 'favorites'
+                      ? "You haven't added any titles to your personal catalog folders yet. Check out the spotlights below or return to 'Trending This Season' to build your collection!"
+                      : activeCategory === 'reminders'
+                      ? "You don't have any active broadcast synchronization alerts scheduled. Read our guide below to learn how seasonal schedules align with global streams."
+                      : "We couldn't find matching titles. Try checking the spelling or resetting query criteria."}
+                  </p>
+                </div>
+
+                {/* 2. Rich content fallback spotlight for Favorites tab */}
+                {activeCategory === 'favorites' && (
+                  <div className="space-y-6 max-w-5xl mx-auto" id="curated-spotlight-favorites">
+                    <div className="border-b border-slate-200/60 dark:border-white/5 pb-3">
+                      <div className="flex items-center gap-2">
+                        <Heart className="w-4 h-4 text-rose-500 animate-pulse" />
+                        <h4 className={`text-sm font-sans font-black uppercase tracking-wider ${theme === 'light' ? 'text-slate-800' : 'text-slate-200'}`}>
+                          Scholars' Spotlight: Essential Masterpieces Every Fan Should Know
+                        </h4>
+                      </div>
+                      <p className={`text-xs mt-1 ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>
+                        Start your journey by exploring these critically acclaimed, foundational classics. Click any title to examine full profiles and add them to your folder.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {[
+                        {
+                          mal_id: 5114,
+                          title: "Fullmetal Alchemist: Brotherhood",
+                          genres: [{ name: "Action" }, { name: "Adventure" }, { name: "Fantasy" }],
+                          score: 9.1,
+                          studio: "Bones",
+                          episodes: 64,
+                          synopsis: "Two brothers, Edward and Alphonse Elric, search for the philosopher's stone to restore their bodies after a failed human transmutation. This series is universally praised for its flawless pacing, deep exploration of theological and ethical questions, and emotional character arcs.",
+                          img: "https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=400&auto=format&fit=crop&q=60"
+                        },
+                        {
+                          mal_id: 9253,
+                          title: "Steins;Gate",
+                          genres: [{ name: "Sci-Fi" }, { name: "Thriller" }],
+                          score: 9.07,
+                          studio: "White Fox",
+                          episodes: 24,
+                          synopsis: "A self-proclaimed mad scientist, Okabe Rintarou, accidentally invents a device that can send text messages to the past, triggering a chaotic timeline cascade. Highly celebrated for its watertight time-travel logic, incredible character development, and a gripping sci-fi thriller plot.",
+                          img: "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=400&auto=format&fit=crop&q=60"
+                        },
+                        {
+                          mal_id: 19,
+                          title: "Monster",
+                          genres: [{ name: "Mystery" }, { name: "Drama" }, { name: "Suspense" }],
+                          score: 8.87,
+                          studio: "Madhouse",
+                          episodes: 74,
+                          synopsis: "An elite neurosurgeon, Dr. Kenzou Tenma, saves the life of a young boy instead of a prominent politician, only to realize years later that the saved boy has grown into a charismatic, sociopathic serial killer. A slow-burn, masterfully written psychological thriller that explores the nature of absolute good and evil.",
+                          img: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=400&auto=format&fit=crop&q=60"
+                        },
+                        {
+                          mal_id: 2904,
+                          title: "Code Geass: Lelouch of the Rebellion",
+                          genres: [{ name: "Action" }, { name: "Sci-Fi" }, { name: "Drama" }],
+                          score: 8.7,
+                          studio: "Sunrise",
+                          episodes: 25,
+                          synopsis: "An exiled prince, Lelouch Vi Britannia, gains a powerful visual command capability known as 'Geass' and leads a secret rebellion against his father's global empire. A masterclass in suspense, high-stakes tactical chess matches, and one of the most legendary, universally praised endings in television history.",
+                          img: "https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=400&auto=format&fit=crop&q=60"
+                        }
+                      ].map((item) => (
+                        <div 
+                          key={item.mal_id}
+                          className={`p-5 rounded-2xl border transition-all duration-300 flex flex-col md:flex-row gap-4 items-start ${
+                            theme === 'light' 
+                              ? 'bg-white border-slate-200 hover:border-purple-400/50 hover:shadow-md' 
+                              : 'bg-white/3 border-white/5 hover:border-purple-500/20 hover:bg-white/5'
+                          }`}
+                        >
+                          <img 
+                            src={item.img} 
+                            alt={item.title} 
+                            className="w-full md:w-24 h-36 object-cover rounded-xl shrink-0 brightness-90 shadow-sm"
+                            referrerPolicy="no-referrer"
+                          />
+                          <div className="flex-grow space-y-2 flex flex-col h-full justify-between">
+                            <div>
+                              <div className="flex justify-between items-start gap-1">
+                                <h5 className={`font-sans font-black text-xs sm:text-sm line-clamp-1 ${theme === 'light' ? 'text-slate-900' : 'text-slate-100'}`}>
+                                  {item.title}
+                                </h5>
+                                <span className="bg-amber-500/10 text-amber-500 font-mono text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0">
+                                  ★ {item.score}
+                                </span>
+                              </div>
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {item.genres.map((g, idx) => (
+                                  <span key={idx} className="text-[8px] font-mono px-1.5 py-0.2 rounded bg-purple-500/10 text-purple-500 uppercase">
+                                    {g.name}
+                                  </span>
+                                ))}
+                                <span className={`text-[8px] font-mono px-1.5 py-0.2 rounded border uppercase ${
+                                  theme === 'light' ? 'border-slate-200 text-slate-500' : 'border-white/5 text-slate-400'
+                                }`}>
+                                  Studio: {item.studio}
+                                </span>
+                              </div>
+                              <p className={`text-[11px] leading-relaxed mt-2 text-justify line-clamp-3 ${theme === 'light' ? 'text-slate-600' : 'text-slate-400'}`}>
+                                {item.synopsis}
+                              </p>
+                            </div>
+                            <div className="pt-2">
+                              <button
+                                onClick={() => handleSelectAnimeById(item.mal_id)}
+                                className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-bold text-[10px] tracking-wide uppercase shadow-md transition-all cursor-pointer"
+                              >
+                                View Live Profile details
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 3. Rich content fallback spotlight for Reminders tab */}
+                {activeCategory === 'reminders' && (
+                  <div className="space-y-6 max-w-4xl mx-auto text-xs leading-relaxed text-justify" id="curated-spotlight-reminders">
+                    <div className="border-b border-slate-200/60 dark:border-white/5 pb-3">
+                      <div className="flex items-center gap-2">
+                        <BookMarked className="w-4 h-4 text-purple-500" />
+                        <h4 className={`text-sm font-sans font-black uppercase tracking-wider ${theme === 'light' ? 'text-slate-800' : 'text-slate-200'}`}>
+                          Educational Guide: The Seasonal Broadcast & Syndication Framework
+                        </h4>
+                      </div>
+                      <p className={`text-xs mt-1 ${theme === 'light' ? 'text-slate-500' : 'text-slate-400'}`}>
+                        Learn how modern Japanese broadcasting networks coordinate with streaming services, license blocks, and localization cycles.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className={`p-5 rounded-2xl border space-y-3 ${
+                        theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/3 border-white/5'
+                      }`}>
+                        <h5 className={`font-bold font-sans text-xs sm:text-sm ${theme === 'light' ? 'text-slate-900' : 'text-slate-200'}`}>
+                          1. What are Simulcasts and Simulpubs?
+                        </h5>
+                        <p className={theme === 'light' ? 'text-slate-600' : 'text-slate-400'}>
+                          In the pre-digital era, international fans often had to wait months or years for home-video releases of localized anime. Today, the industry operates on a <em>simulcast</em> schedule. Licensing corporations (such as Crunchyroll or Netflix) synchronize with Japanese broadcast keys to release subbed episodes globally within 1 to 2 hours of their live television premiere in Tokyo.
+                        </p>
+                        <p className={theme === 'light' ? 'text-slate-600' : 'text-slate-400'}>
+                          This requires massive coordination: translation, QA reviews, and subtitle timing files must be assembled and verified in absolute secrecy before the broadcast is completed in Japan to protect against early leaks.
+                        </p>
+                      </div>
+
+                      <div className={`p-5 rounded-2xl border space-y-3 ${
+                        theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/3 border-white/5'
+                      }`}>
+                        <h5 className={`font-bold font-sans text-xs sm:text-sm ${theme === 'light' ? 'text-slate-900' : 'text-slate-200'}`}>
+                          2. How TV Tokyo's Blocks Align with Global Streams
+                        </h5>
+                        <p className={theme === 'light' ? 'text-slate-600' : 'text-slate-400'}>
+                          In Japan, most anime runs late-night in dedicated blocks (such as Fuji TV's <em>Noitamina</em> or TV Tokyo's late-night anime slots). Late-night airing allows series to cover complex themes and mature demographics that daytime programming restricts. Because late-night Japanese broadcasts align with Western daytime schedules, fans can tune in synchronously without disruption.
+                        </p>
+                        <p className={theme === 'light' ? 'text-slate-600' : 'text-slate-400'}>
+                          Schedules on our dashboard correspond to Jikan API broadcast listings, representing the official Japanese TV listing time, which are then localized to user local browser coordinates.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className={`p-5 rounded-xl border space-y-4 ${
+                      theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/2 border-white/5'
+                    }`}>
+                      <h5 className={`font-sans font-black text-xs uppercase tracking-wider ${theme === 'light' ? 'text-purple-600' : 'text-purple-400'}`}>
+                        Quick FAQ & Scheduling Troubleshooting
+                      </h5>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                        <div className="space-y-1">
+                          <h6 className={`font-bold ${theme === 'light' ? 'text-slate-900' : 'text-slate-200'}`}>
+                            Why is an episode not released on streaming despite airing?
+                          </h6>
+                          <p className={theme === 'light' ? 'text-slate-500' : 'text-slate-400'}>
+                            Simulcast licensing agreements can have variable delay windows (e.g., 24 hours to 7 days). Additionally, visual quality touch-ups and localized censorship compliance may cause delays.
+                          </p>
+                        </div>
+                        <div className="space-y-1">
+                          <h6 className={`font-bold ${theme === 'light' ? 'text-slate-900' : 'text-slate-200'}`}>
+                            How do I set watch reminders on this app?
+                          </h6>
+                          <p className={theme === 'light' ? 'text-slate-500' : 'text-slate-400'}>
+                            Find any airing anime on the 'Weekly Airing Schedules' tab or general grid, click the 'Add Watch Reminder' button, configure your episode and target alert time, and your browser will alert you when transmission begins!
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : filteredAnimeList.length === 0 ? (
               <div className="text-center py-20 bg-slate-900/10 border border-slate-850 rounded-2xl max-w-lg mx-auto p-6 space-y-3" id="empty-state-genre-grid">
@@ -1374,6 +1632,14 @@ export default function App() {
               <Info className="w-3.5 h-3.5" />
               <span>About Us</span>
             </button>
+            <button
+              onClick={() => setIsContentIndexOpen(true)}
+              className="hover:text-purple-500 text-purple-600 dark:text-purple-400 font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
+              id="content-index-footer-link"
+            >
+              <MapIcon className="w-3.5 h-3.5 animate-pulse" />
+              <span>Content Index</span>
+            </button>
             <a
               href="https://github.com/negirox"
               target="_blank"
@@ -1468,6 +1734,20 @@ export default function App() {
               setActiveStudioProfile(studio);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Search-Engine Optimized Content Index / Sitemap Overlay */}
+      <AnimatePresence>
+        {isContentIndexOpen && (
+          <ContentIndex
+            onClose={() => setIsContentIndexOpen(false)}
+            activeCategory={activeCategory}
+            setActiveCategory={setActiveCategory}
+            animeList={uniqueAnimeList}
+            onSelectAnimeById={handleSelectAnimeById}
+            theme={theme}
           />
         )}
       </AnimatePresence>

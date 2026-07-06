@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   BookOpen, 
@@ -159,6 +159,7 @@ const ALPHABETICAL_GLOSSARY: Record<string, { name: string; desc: string }[]> = 
 export default function WikiContext({ theme }: WikiContextProps) {
   const [selectedTropeId, setSelectedTropeId] = useState<string>('isekai');
   const [selectedLetter, setSelectedLetter] = useState<string>('I');
+  const [glossarySearchQuery, setGlossarySearchQuery] = useState<string>('');
   const [customTropeQuery, setCustomTropeQuery] = useState<string>('');
   const [tropeData, setTropeData] = useState<TropeData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -166,6 +167,25 @@ export default function WikiContext({ theme }: WikiContextProps) {
   const [recentConsultations, setRecentConsultations] = useState<string[]>(['Isekai', 'Tsundere', 'Training Arc']);
 
   const isDark = theme === 'dark';
+
+  const searchedTropeList = useMemo(() => {
+    if (!glossarySearchQuery.trim()) {
+      return ALPHABETICAL_GLOSSARY[selectedLetter] || [];
+    }
+    const query = glossarySearchQuery.toLowerCase().trim();
+    const matches: { name: string; desc: string }[] = [];
+    Object.values(ALPHABETICAL_GLOSSARY).forEach((items) => {
+      items.forEach((item) => {
+        if (
+          item.name.toLowerCase().includes(query) ||
+          item.desc.toLowerCase().includes(query)
+        ) {
+          matches.push(item);
+        }
+      });
+    });
+    return matches.sort((a, b) => a.name.localeCompare(b.name));
+  }, [glossarySearchQuery, selectedLetter]);
 
   // Fetch Trope entry
   const fetchTropeData = async (tropeName: string) => {
@@ -260,30 +280,58 @@ export default function WikiContext({ theme }: WikiContextProps) {
       <div className={`mt-5 p-4 sm:p-5 rounded-2xl border transition-all ${
         isDark ? 'bg-white/3 border-white/5' : 'bg-slate-50 border-slate-200/60'
       }`}>
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-200/40 dark:border-white/5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-slate-200/40 dark:border-white/5">
           <div className="flex items-center gap-2">
-            <Search className="w-4 h-4 text-purple-500 dark:text-purple-400" />
+            <Search className="w-4 h-4 text-purple-500 dark:text-purple-400 animate-pulse" />
             <h3 className={`text-xs font-mono uppercase tracking-wider font-black ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-              Alphabetical Quick-Search & Glossary Index
+              Anime Terminology Quick-Search & Glossary Index
             </h3>
           </div>
           <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500">
-            Click a letter to filter, then click a trope to trigger AI Scholar dynamic synthesis.
+            Search globally or select a letter below to browse tropes.
           </span>
         </div>
 
+        {/* Global glossary terminology search bar input */}
+        <div className="my-3.5 relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-purple-500/60 dark:text-purple-400/65" />
+          <input
+            type="text"
+            placeholder="Quick-Search terminologies (e.g. Tsundere, Isekai, Dandere, Ahoge, Waifu...)"
+            value={glossarySearchQuery}
+            onChange={(e) => setGlossarySearchQuery(e.target.value)}
+            className={`w-full text-xs rounded-xl pl-9.5 pr-14 py-2.5 focus:outline-none focus:ring-1 focus:ring-purple-500/40 transition-all ${
+              isDark
+                ? 'bg-[#0f0f1b] border border-white/5 text-slate-200 focus:bg-white/5 placeholder-slate-500'
+                : 'bg-white border border-slate-250 text-slate-800 placeholder-slate-400 hover:border-slate-300'
+            }`}
+          />
+          {glossarySearchQuery && (
+            <button
+              type="button"
+              onClick={() => setGlossarySearchQuery('')}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded bg-purple-500/10 text-purple-500 hover:bg-purple-500/20 text-[10px] font-bold font-mono transition-colors"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
         {/* Alphabet buttons bar */}
-        <div className="flex gap-1 overflow-x-auto py-2.5 scrollbar-thin scrollbar-thumb-purple-500/20">
+        <div className="flex gap-1 overflow-x-auto pb-3.5 scrollbar-thin scrollbar-thumb-purple-500/20">
           {Object.keys(ALPHABETICAL_GLOSSARY).map((letter) => {
-            const isSelected = selectedLetter === letter;
+            const isSelected = selectedLetter === letter && !glossarySearchQuery;
             return (
               <button
                 key={letter}
                 type="button"
-                onClick={() => setSelectedLetter(letter)}
+                onClick={() => {
+                  setGlossarySearchQuery('');
+                  setSelectedLetter(letter);
+                }}
                 className={`w-7 h-7 flex-shrink-0 flex items-center justify-center rounded-lg text-xs font-black transition-all cursor-pointer border ${
                   isSelected
-                    ? 'bg-gradient-to-r from-purple-500 to-indigo-500 text-white border-transparent shadow-md shadow-purple-500/10'
+                    ? 'bg-gradient-to-r from-purple-500 to-indigo-500 text-white border-transparent shadow-md shadow-purple-500/15 scale-105'
                     : isDark
                     ? 'bg-white/3 border-transparent text-slate-400 hover:bg-white/5 hover:text-white'
                     : 'bg-white border-slate-250 text-slate-600 hover:bg-slate-100 hover:text-slate-950'
@@ -295,37 +343,45 @@ export default function WikiContext({ theme }: WikiContextProps) {
           })}
         </div>
 
-        {/* List of tropes for selected letter */}
+        {/* List of tropes for selected letter or searched match */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-2">
-          {ALPHABETICAL_GLOSSARY[selectedLetter]?.map((item) => (
-            <button
-              key={item.name}
-              type="button"
-              onClick={() => {
-                setSelectedTropeId('');
-                fetchTropeData(item.name);
-              }}
-              className={`p-3 rounded-xl border text-left transition-all hover:scale-[1.01] cursor-pointer group flex flex-col justify-between ${
-                isDark
-                  ? 'bg-white/3 border-transparent hover:border-purple-500/30 hover:bg-white/5'
-                  : 'bg-white border-slate-200/70 hover:border-purple-400/40 hover:shadow-sm'
-              }`}
-            >
-              <div>
-                <h4 className={`text-xs font-bold flex items-center justify-between ${
-                  isDark ? 'text-slate-200 group-hover:text-purple-400' : 'text-slate-800 group-hover:text-purple-600'
-                }`}>
-                  <span>{item.name}</span>
-                  <span className="text-[8px] font-mono uppercase bg-purple-500/10 text-purple-500 px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity">
-                    Consult
-                  </span>
-                </h4>
-                <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 line-clamp-2 leading-relaxed">
-                  {item.desc}
-                </p>
-              </div>
-            </button>
-          ))}
+          {searchedTropeList.length > 0 ? (
+            searchedTropeList.map((item) => (
+              <button
+                key={item.name}
+                type="button"
+                onClick={() => {
+                  setSelectedTropeId('');
+                  fetchTropeData(item.name);
+                }}
+                className={`p-3 rounded-xl border text-left transition-all hover:scale-[1.01] cursor-pointer group flex flex-col justify-between ${
+                  isDark
+                    ? 'bg-white/3 border-transparent hover:border-purple-500/30 hover:bg-white/5'
+                    : 'bg-white border-slate-200/70 hover:border-purple-400/40 hover:shadow-sm'
+                }`}
+              >
+                <div>
+                  <h4 className={`text-xs font-bold flex items-center justify-between ${
+                    isDark ? 'text-slate-200 group-hover:text-purple-400' : 'text-slate-800 group-hover:text-purple-600'
+                  }`}>
+                    <span>{item.name}</span>
+                    <span className="text-[8px] font-mono uppercase bg-purple-500/10 text-purple-500 px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity">
+                      Consult
+                    </span>
+                  </h4>
+                  <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 line-clamp-2 leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+              </button>
+            ))
+          ) : (
+            <div className="col-span-full text-center py-6">
+              <p className="text-xs text-slate-400 dark:text-slate-500 font-mono">
+                No matching terminology found for "{glossarySearchQuery}". Adjust query or select a letter above to browse.
+              </p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -565,6 +621,91 @@ export default function WikiContext({ theme }: WikiContextProps) {
           </AnimatePresence>
         </div>
       </div>
+
+      {/* Extensive Academic Reference Guide & Essay to satisfy AdSense content indexability */}
+      <section className={`mt-12 p-6 sm:p-8 rounded-2xl border transition-all duration-300 space-y-8 ${
+        isDark ? 'bg-white/3 border-white/5' : 'bg-slate-50 border-slate-200'
+      }`} id="wiki-educational-guides">
+        <div className="border-b border-slate-200/50 dark:border-white/5 pb-4">
+          <div className="flex items-center gap-2">
+            <BookMarked className="w-5 h-5 text-purple-500" />
+            <h3 className={`font-sans font-black text-lg tracking-tight ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
+              Featured Scholar Research: Narratological Tropes as Modern Mythology
+            </h3>
+          </div>
+          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+            An extensive analysis of tropes, formatting systems, and seasonal structures within Japanese visual storytelling.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-xs leading-relaxed text-justify">
+          {/* Section 1 */}
+          <div className="space-y-3">
+            <h4 className={`font-sans font-extrabold text-sm ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
+              1. The Archetypal Power of Japanese Narratology
+            </h4>
+            <p className="text-slate-500 dark:text-slate-400">
+              Modern Japanese animation does not exist in a vacuum; it is the direct heir to centuries of rich visual and theatrical traditions, ranging from the dramatic staging of Edo-period Kabuki theater to the spiritual and mystical elements of Shinto folklore. Archetypal characters such as the <em>Tsundere</em> (defensive but warm) or the <em>Dandere</em> (silent but expressive) correspond to fundamental psychological masks used in classic Noh theater to represent human emotions in their most concentrated forms.
+            </p>
+            <p className="text-slate-500 dark:text-slate-400">
+              By using highly recognizable visual and behavioral templates, creators can bypass long, tedious introductions and establish character dynamics instantly. This immediate familiarity allows the narrative to focus instead on complex thematic subversions, emotional depth, and intricate world-building, creating a storytelling system that is both incredibly efficient and deeply resonant with global audiences.
+            </p>
+          </div>
+
+          {/* Section 2 */}
+          <div className="space-y-3">
+            <h4 className={`font-sans font-extrabold text-sm ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
+              2. Structural Symmetry in Seasonality
+            </h4>
+            <p className="text-slate-500 dark:text-slate-400">
+              Unlike Western series which are often released in entire seasonal blocks, anime is primarily broadcasted weekly, creating a unique pacing dynamic that dictates how narratives are written. Every episode is structured around specific structural markers: the introductory hook, the mid-point commercial transition (commonly featuring custom illustrated <em>eyecatches</em>), and the cliffhanger climax designed to sustain fan speculation and community discussions for a full week.
+            </p>
+            <p className="text-slate-500 dark:text-slate-400">
+              This weekly, seasonal structure creates a highly synchronized community experience. It turns anime consumption into a shared temporal ritual, where fans globally experience the same narrative milestones simultaneously. This temporal cohesion encourages high engagement, fostering extensive fan analyses, wiki documentations, and community reviews that serve as the bedrock of global otaku networks.
+            </p>
+          </div>
+
+          {/* Section 3 */}
+          <div className="space-y-3">
+            <h4 className={`font-sans font-extrabold text-sm ${isDark ? 'text-slate-200' : 'text-slate-900'}`}>
+              3. Subversion as Modern Socio-Cultural Critique
+            </h4>
+            <p className="text-slate-500 dark:text-slate-400">
+              In recent years, the industry has seen a massive surge in subverted genres, most notably in the <em>Isekai</em> (reincarnation in fantasy worlds) and magical girl sub-genres. When we look past the surface level, these subversions serve as acute commentary on contemporary societal anxieties. The typical Isekai protagonist is often a modern office worker who escapes a life of monotonous, hyper-capitalist labor to find purpose, agency, and community in a structured, game-like fantasy landscape.
+            </p>
+            <p className="text-slate-500 dark:text-slate-400">
+              Similarly, psychological deconstructions like <em>Puella Magi Madoka Magica</em> expose the dark consequences of self-sacrifice and exploitative contracts, reflecting the anxieties of adolescents navigating modern achievement cultures. By analyzing these tropes, we gain a profound understanding of how anime acts as a dynamic mirror to the collective consciousness, anxieties, and aspirations of a global generation.
+            </p>
+          </div>
+        </div>
+
+        {/* Dynamic FAQ for indexability */}
+        <div className={`p-5 rounded-xl border space-y-4 ${
+          isDark ? 'bg-white/1 border-white/5' : 'bg-white border-slate-200'
+        }`}>
+          <h4 className={`font-sans font-black text-xs uppercase tracking-wider ${isDark ? 'text-purple-400' : 'text-purple-600'}`}>
+            Frequently Asked Questions & Scholar Insights
+          </h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+            <div className="space-y-1.5">
+              <h5 className={`font-bold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                Q: Why are tropes so prevalent in anime and manga?
+              </h5>
+              <p className="text-slate-500 dark:text-slate-400 leading-relaxed">
+                A: Tropes provide a common visual and narrative shorthand shared between creators and the audience. They allow series to communicate complex relationships, personalities, and genre conventions instantly, freeing up pacing to explore unique story deviations and high-impact dramatic beats.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <h5 className={`font-bold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                Q: What is the difference between a cliché and an artistic trope?
+              </h5>
+              <p className="text-slate-500 dark:text-slate-400 leading-relaxed">
+                A: A cliché is a tired element used without creativity, whereas a trope is a building block. Exceptional series use tropes intentionally — either refining them with stunning artistic execution or subverting them entirely to challenge the viewer's expectations.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

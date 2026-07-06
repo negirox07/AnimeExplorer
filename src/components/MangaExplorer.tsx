@@ -295,6 +295,91 @@ export default function MangaExplorer({ theme }: MangaExplorerProps) {
         </div>
       )}
 
+      {/* Educational Article about Manga and Light Novels to Satisfy AdSense Content Depth */}
+      <section className={`mt-12 p-6 sm:p-8 rounded-2xl border transition-all duration-300 space-y-8 ${
+        theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/3 border-white/5'
+      }`} id="manga-educational-guides">
+        <div className="border-b border-slate-200/50 dark:border-white/5 pb-4">
+          <div className="flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-blue-500" />
+            <h3 className={`font-sans font-black text-lg tracking-tight ${theme === 'light' ? 'text-slate-800' : 'text-slate-100'}`}>
+              Featured Publication Study: The Evolution of Manga & Light Novels
+            </h3>
+          </div>
+          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
+            An academic retrospective on sequential art lineages, publication ecosystems, and cross-media adaptations in modern Japan.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-xs leading-relaxed text-justify">
+          {/* Section 1 */}
+          <div className="space-y-3">
+            <h4 className={`font-sans font-extrabold text-sm ${theme === 'light' ? 'text-slate-900' : 'text-slate-200'}`}>
+              1. Historical Lineage of Sequential Art
+            </h4>
+            <p className="text-slate-500 dark:text-slate-400">
+              The roots of modern Japanese manga stretch back surprisingly deep, drawing inspiration from 12th-century scroll illustrations known as <em>Chōjū-jinbutsu-giga</em> (humorous animal-person caricatures). These scrolls laid the groundwork for dynamic, sequential visual storytelling. In the late Edo and Meiji periods, woodblock prints and traditional satirical publications began integrating narrative captions, forming a distinct artistic style.
+            </p>
+            <p className="text-slate-500 dark:text-slate-400">
+              Following World War II, legendary artist Osamu Tezuka revolutionized the medium. He introduced cinematic visual structures, dramatic panning shots, and multi-chapter narrative progression, defining the aesthetic blueprint that shapes modern manga and anime to this day.
+            </p>
+          </div>
+
+          {/* Section 2 */}
+          <div className="space-y-3">
+            <h4 className={`font-sans font-extrabold text-sm ${theme === 'light' ? 'text-slate-900' : 'text-slate-200'}`}>
+              2. The Weekly Magazine & Tankōbon Ecosystem
+            </h4>
+            <p className="text-slate-500 dark:text-slate-400">
+              The commercial success of manga relies heavily on a unique publication system. Initial chapters are serialized weekly or monthly in dense, low-cost compilation anthologies (such as Shueisha's iconic <em>Weekly Shōnen Jump</em> or Kodansha's <em>Weekly Shōnen Magazine</em>). These magazines use reader voting surveys to gauge popularity in real time, deciding whether a series continues or is canceled.
+            </p>
+            <p className="text-slate-500 dark:text-slate-450">
+              Popular series are subsequently compiled into high-quality standalone volumes known as <em>tankōbon</em>. This ecosystem ensures a highly responsive feedback loop between artists (mangaka) and their audience, refining pacing and narrative tension to sustain long-term engagement.
+            </p>
+          </div>
+
+          {/* Section 3 */}
+          <div className="space-y-3">
+            <h4 className={`font-sans font-extrabold text-sm ${theme === 'light' ? 'text-slate-900' : 'text-slate-200'}`}>
+              3. The Rise of Light Novels and Web Novel Adapts
+            </h4>
+            <p className="text-slate-500 dark:text-slate-400">
+              In recent decades, Light Novels (pocket-sized novels targeting young adult demographics, commonly featuring anime-styled cover art and illustrations) have become a massive creative source for the anime industry. These novels often start as independent self-published web novels on platforms like <em>Shōsetsuka ni Narō</em> before being picked up by major publishing houses.
+            </p>
+            <p className="text-slate-500 dark:text-slate-400">
+              The light novel format is highly flexible, allowing authors to explore extensive internal monologues, detailed stat systems, and expansive world-building that are more challenging to express in manga. The success of genres like Isekai is directly tied to this lightweight publication model.
+            </p>
+          </div>
+        </div>
+
+        {/* FAQ */}
+        <div className={`p-5 rounded-xl border space-y-4 ${
+          theme === 'light' ? 'bg-white border-slate-200' : 'bg-white/1 border-white/5'
+        }`}>
+          <h4 className={`font-sans font-black text-xs uppercase tracking-wider ${theme === 'light' ? 'text-blue-600' : 'text-fuchsia-400'}`}>
+            Manga & Light Novel Industry FAQs
+          </h4>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs text-justify">
+            <div className="space-y-1.5">
+              <h5 className={`font-bold ${theme === 'light' ? 'text-slate-800' : 'text-slate-200'}`}>
+                Q: Why do manga authors use pen names?
+              </h5>
+              <p className="text-slate-500 dark:text-slate-400 leading-relaxed">
+                A: Many mangaka prefer to maintain absolute separation between their demanding professional lives and personal privacy. This allows them to create freely across multiple genres without public pressure.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <h5 className={`font-bold ${theme === 'light' ? 'text-slate-800' : 'text-slate-200'}`}>
+                Q: What is the main difference between a light novel and a regular novel?
+              </h5>
+              <p className="text-slate-500 dark:text-slate-400 leading-relaxed">
+                A: Light novels are specifically designed for rapid readability, containing shorter paragraphs, conversational dialogue, simplified kanji readings (furigana), and accompanying anime-style illustrations that complement major character milestones.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* MANGA DETAILS MODAL */}
       <AnimatePresence>
         {selectedManga && (

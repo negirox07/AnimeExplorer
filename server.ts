@@ -217,6 +217,32 @@ Ensure the narrative is highly educational, unique, and written in an editorial 
     'otaku-metadata-jikan'
   ];
 
+  // 10 high-value category pages
+  const staticCategories = [
+    'season',
+    'top',
+    'favorites',
+    'reminders',
+    'schedule',
+    'manga',
+    'watch',
+    'about',
+    'articles',
+    'wiki'
+  ];
+
+  // 8 popular animation studios
+  const staticStudios = [
+    { id: 569, name: 'MAPPA' },
+    { id: 43, name: 'ufotable' },
+    { id: 2, name: 'Kyoto Animation' },
+    { id: 857, name: 'Wit Studio' },
+    { id: 21, name: 'Studio Ghibli' },
+    { id: 11, name: 'Madhouse' },
+    { id: 4, name: 'Bones' },
+    { id: 18, name: 'Toei Animation' }
+  ];
+
   // Dynamic automated /sitemap.xml route
   app.get("/sitemap.xml", async (req, res) => {
     const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'https';
@@ -284,7 +310,27 @@ Ensure the narrative is highly educational, unique, and written in an editorial 
         xml += `  </url>\n`;
       });
 
-      // 3. Dynamic Trending Anime Deep-links
+      // 3. Category Pages
+      staticCategories.forEach((cat) => {
+        xml += `  <url>\n`;
+        xml += `    <loc>${baseUrl}/?category=${cat}</loc>\n`;
+        xml += `    <lastmod>${new Date().toISOString().split('T')[0]}</lastmod>\n`;
+        xml += `    <changefreq>daily</changefreq>\n`;
+        xml += `    <priority>0.8</priority>\n`;
+        xml += `  </url>\n`;
+      });
+
+      // 4. Studio Profile Pages
+      staticStudios.forEach((studio) => {
+        xml += `  <url>\n`;
+        xml += `    <loc>${baseUrl}/?studio=${studio.id}</loc>\n`;
+        xml += `    <lastmod>${new Date().toISOString().split('T')[0]}</lastmod>\n`;
+        xml += `    <changefreq>weekly</changefreq>\n`;
+        xml += `    <priority>0.7</priority>\n`;
+        xml += `  </url>\n`;
+      });
+
+      // 5. Dynamic Trending Anime Deep-links
       animeIds.forEach((id) => {
         xml += `  <url>\n`;
         xml += `    <loc>${baseUrl}/?anime=${id}</loc>\n`;

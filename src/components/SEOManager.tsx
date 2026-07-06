@@ -3,6 +3,8 @@ import { JikanAnime } from '../types';
 
 interface SEOManagerProps {
   selectedAnime: JikanAnime | null;
+  activeStudioProfile?: { id: number; name: string } | null;
+  activeCategory?: string;
 }
 
 // Map of high-value static editorial articles to keep SEO indexable
@@ -49,7 +51,7 @@ const ARTICLE_METADATA: Record<string, { title: string; summary: string; image: 
   }
 };
 
-export default function SEOManager({ selectedAnime }: SEOManagerProps) {
+export default function SEOManager({ selectedAnime, activeStudioProfile, activeCategory }: SEOManagerProps) {
   const [activeArticleId, setActiveArticleId] = useState<string | null>(null);
 
   // Poll search query parameter changes automatically (decoupled detection)
@@ -99,6 +101,29 @@ export default function SEOManager({ selectedAnime }: SEOManagerProps) {
       description = article.summary;
       imageUrl = article.image || defaultImage;
       canonicalUrl = `${window.location.origin}/?article=${activeArticleId}`;
+    } else if (activeStudioProfile) {
+      // Customize meta metadata for active Studio Profile
+      title = `${activeStudioProfile.name} Studio Profile | Anime Explorer`;
+      description = `Explore iconic animated masterpieces, historical narratives, legacy summaries, and production catalog rankings for ${activeStudioProfile.name} on Anime Explorer.`;
+      canonicalUrl = `${window.location.origin}/?studio=${activeStudioProfile.id}`;
+    } else if (activeCategory) {
+      // Customize meta metadata for active Category page
+      const catNames: Record<string, string> = {
+        season: 'Trending This Season',
+        top: 'All-Time Top Rating',
+        favorites: 'My Library Favorites',
+        reminders: 'Active Watch List',
+        schedule: 'Airing Schedules',
+        manga: 'Explore Manga & Novels',
+        watch: 'Teasers & Reviews Feed',
+        about: 'About Us',
+        articles: 'Editorial & News Articles',
+        wiki: 'Trope Scholar Wiki'
+      };
+      const catName = catNames[activeCategory] || activeCategory;
+      title = `${catName} | Anime Explorer`;
+      description = `Browse the curated ${catName} page on Anime Explorer. Discover high-quality metadata, reviews, community discussion, and interactive 3D parallax showcases.`;
+      canonicalUrl = `${window.location.origin}/?category=${activeCategory}`;
     }
 
     // Apply titles
