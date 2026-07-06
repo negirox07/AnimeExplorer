@@ -22,7 +22,10 @@ import {
   BookOpen,
   Mic,
   MicOff,
-  Github
+  Github,
+  Newspaper,
+  ChevronRight,
+  BookMarked
 } from 'lucide-react';
 import { JikanAnime, ViewingReminder, InAppNotification } from './types';
 import { fetchJikan, cache } from './lib/cache';
@@ -36,10 +39,15 @@ import MangaExplorer from './components/MangaExplorer';
 import WatchHub from './components/WatchHub';
 import { AdSenseBanner } from './components/AdSenseBanner';
 import AboutUs from './components/AboutUs';
+import EditorialArticles from './components/EditorialArticles';
+import SEOManager from './components/SEOManager';
+import TrendingAnalytics from './components/TrendingAnalytics';
+import StudioProfile from './components/StudioProfile';
+import WikiContext from './components/WikiContext';
 
 export default function App() {
   // Navigation & Category states
-  const [activeCategory, setActiveCategory] = useState<'season' | 'top' | 'favorites' | 'reminders' | 'schedule' | 'manga' | 'watch' | 'about'>('season');
+  const [activeCategory, setActiveCategory] = useState<'season' | 'top' | 'favorites' | 'reminders' | 'schedule' | 'manga' | 'watch' | 'about' | 'articles' | 'wiki'>('season');
   const [isRollingRandom, setIsRollingRandom] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | '3d'>('grid');
   const [backgroundStyle, setBackgroundStyle] = useState<'constellation' | 'warp'>('constellation');
@@ -49,6 +57,7 @@ export default function App() {
   const [selectedGenreId, setSelectedGenreId] = useState<number | null>(null);
   const [selectedStudioId, setSelectedStudioId] = useState<number | null>(null);
   const [sortBy, setSortBy] = useState<'default' | 'rating' | 'popularity' | 'release'>('default');
+  const [activeStudioProfile, setActiveStudioProfile] = useState<{ id: number; name: string } | null>(null);
   
   // Prevent duplicate keys when rendering arrays of anime elements
   const uniqueAnimeList = useMemo(() => {
@@ -218,6 +227,23 @@ export default function App() {
     if (savedTheme === 'light') {
       setTheme('light');
     }
+
+    // Parse deep-linking query params for Google sitemap indexability
+    const params = new URLSearchParams(window.location.search);
+    const articleId = params.get('article');
+    if (articleId) {
+      setActiveCategory('articles');
+    }
+
+    const animeIdStr = params.get('anime') || params.get('id');
+    if (animeIdStr) {
+      const animeId = parseInt(animeIdStr, 10);
+      if (!isNaN(animeId)) {
+        setTimeout(() => {
+          handleSelectAnimeById(animeId);
+        }, 500);
+      }
+    }
   }, []);
 
   // Update light/dark mode class on body element
@@ -340,8 +366,8 @@ export default function App() {
         return;
       }
 
-      // 1.5 Premium Custom sub-portals (Schedules, Manga, Teasers)
-      if (['schedule', 'manga', 'watch'].includes(activeCategory)) {
+      // 1.5 Premium Custom sub-portals (Schedules, Manga, Teasers, About, Articles)
+      if (['schedule', 'manga', 'watch', 'about', 'articles'].includes(activeCategory)) {
         setIsLoading(false);
         return;
       }
@@ -399,6 +425,7 @@ export default function App() {
   useEffect(() => {
     setSelectedGenreId(null);
     setSelectedStudioId(null);
+    setActiveStudioProfile(null);
     setSortBy('default');
     loadCategoryData();
   }, [activeCategory, debouncedSearch, favorites.length]);
@@ -574,6 +601,10 @@ export default function App() {
     setSelectedAnime(anime);
     // Force cache current anime details so it can be browsed offline later
     cache.set(`_anime_${anime.mal_id}`, anime);
+    // Update URL query parameters for Google indexing deep content
+    const url = new URL(window.location.href);
+    url.searchParams.set('anime', anime.mal_id.toString());
+    window.history.pushState({}, '', url.toString());
   };
 
   const handleSelectAnimeById = async (malId: number) => {
@@ -581,6 +612,9 @@ export default function App() {
     const cached = cache.get<JikanAnime>(`_anime_${malId}`);
     if (cached) {
       setSelectedAnime(cached);
+      const url = new URL(window.location.href);
+      url.searchParams.set('anime', malId.toString());
+      window.history.pushState({}, '', url.toString());
       return;
     }
 
@@ -596,11 +630,22 @@ export default function App() {
     try {
       const result = await fetchJikan<JikanAnime>(`/anime/${malId}`);
       setSelectedAnime(result);
+      const url = new URL(window.location.href);
+      url.searchParams.set('anime', malId.toString());
+      window.history.pushState({}, '', url.toString());
     } catch (e) {
       console.error(e);
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleCloseAnimeDetails = () => {
+    setSelectedAnime(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('anime');
+    url.searchParams.delete('id');
+    window.history.pushState({}, '', url.toString());
   };
 
   const handleRollRandom = async () => {
@@ -631,6 +676,9 @@ export default function App() {
     <div className={`min-h-screen relative overflow-x-hidden font-sans transition-colors duration-500 ${
       theme === 'light' ? 'bg-slate-50 text-slate-900' : 'bg-[#050508] text-slate-100'
     }`} id="main-app-container">
+      
+      {/* Dynamic SEO & OpenGraph Meta tags manager */}
+      <SEOManager selectedAnime={selectedAnime} />
       
       {/* 3D Interactive Background (Supports Constellation & Warp Field Modes) */}
       <ThreeDBackground mode={backgroundStyle} />
@@ -829,7 +877,9 @@ export default function App() {
             { id: 'season', label: 'Trending This Season', icon: Flame },
             { id: 'top', label: 'All-Time Top Rating', icon: Star },
             { id: 'schedule', label: 'Airing Schedules', icon: Calendar },
+            { id: 'wiki', label: 'Trope Scholar Wiki', icon: BookMarked },
             { id: 'manga', label: 'Explore Manga & Novels', icon: BookOpen },
+            { id: 'articles', label: 'Editorial & News', icon: Newspaper },
             { id: 'watch', label: 'Teasers & Reviews Feed', icon: Compass },
             { id: 'favorites', label: 'My Library Favorites', icon: Heart },
             { id: 'reminders', label: 'Active Watch List', icon: Bell },
@@ -901,7 +951,7 @@ export default function App() {
           </div>
 
           {/* Controls Container */}
-          {!['schedule', 'manga', 'watch', 'about'].includes(activeCategory) && (
+          {!['schedule', 'manga', 'watch', 'about', 'articles', 'wiki'].includes(activeCategory) && (
             <div className="flex items-center gap-3.5 flex-wrap">
               {/* Genre Filter Dropdown */}
               {availableGenres.length > 0 && (
@@ -946,34 +996,51 @@ export default function App() {
                   <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                     Studio:
                   </span>
-                  <select
-                    id="studio-select"
-                    value={selectedStudioId || ''}
-                    onChange={(e) => setSelectedStudioId(e.target.value ? Number(e.target.value) : null)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer outline-none focus:ring-1 focus:ring-purple-500/50 ${
-                      theme === 'light'
-                        ? 'bg-white border-slate-200 text-slate-800 hover:bg-slate-50'
-                        : 'bg-[#12121e] border-white/5 text-slate-200 hover:bg-white/10'
-                    }`}
-                  >
-                    <option value="" className={theme === 'light' ? 'text-slate-850' : 'bg-slate-950 text-slate-200'}>
-                      All Studios ({uniqueAnimeList.length})
-                    </option>
-                    {availableStudios.map((studio) => {
-                      const count = uniqueAnimeList.filter((anime) =>
-                        anime.studios?.some((s) => s.mal_id === studio.id)
-                      ).length;
-                      return (
-                        <option
-                          key={studio.id}
-                          value={studio.id}
-                          className={theme === 'light' ? 'text-slate-850' : 'bg-slate-950 text-slate-200'}
-                        >
-                          {studio.name} ({count})
-                        </option>
-                      );
-                    })}
-                  </select>
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      id="studio-select"
+                      value={selectedStudioId || ''}
+                      onChange={(e) => setSelectedStudioId(e.target.value ? Number(e.target.value) : null)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer outline-none focus:ring-1 focus:ring-purple-500/50 ${
+                        theme === 'light'
+                          ? 'bg-white border-slate-200 text-slate-800 hover:bg-slate-50'
+                          : 'bg-[#12121e] border-white/5 text-slate-200 hover:bg-white/10'
+                      }`}
+                    >
+                      <option value="" className={theme === 'light' ? 'text-slate-850' : 'bg-slate-950 text-slate-200'}>
+                        All Studios ({uniqueAnimeList.length})
+                      </option>
+                      {availableStudios.map((studio) => {
+                        const count = uniqueAnimeList.filter((anime) =>
+                          anime.studios?.some((s) => s.mal_id === studio.id)
+                        ).length;
+                        return (
+                          <option
+                            key={studio.id}
+                            value={studio.id}
+                            className={theme === 'light' ? 'text-slate-850' : 'bg-slate-950 text-slate-200'}
+                          >
+                            {studio.name} ({count})
+                          </option>
+                        );
+                      })}
+                    </select>
+
+                    {selectedStudioId && (
+                      <button
+                        onClick={() => {
+                          const name = availableStudios.find((s) => s.id === selectedStudioId)?.name || 'Studio';
+                          setActiveStudioProfile({ id: selectedStudioId, name });
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-blue-500/10 hover:bg-blue-500 text-blue-500 hover:text-white transition-all cursor-pointer flex items-center gap-1 border border-blue-500/15"
+                        title="View Detailed Studio Profile"
+                      >
+                        <span>Profile</span>
+                        <ChevronRight className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -1103,17 +1170,37 @@ export default function App() {
           </div>
         )}
 
+        {/* Studio Profile View (Exclusive Main View if selected) */}
+        {!isLoading && !errorMsg && activeStudioProfile && (
+          <div className="mb-12">
+            <StudioProfile
+              studio={activeStudioProfile}
+              onClose={() => setActiveStudioProfile(null)}
+              onSelectAnime={handleSelectAnime}
+              theme={theme}
+            />
+          </div>
+        )}
+
         {/* Anime Cards Grid */}
-        {!isLoading && !errorMsg && (
-          <div>
+        {!isLoading && !errorMsg && !activeStudioProfile && (
+          <div className="space-y-8">
+            {activeCategory === 'season' && searchQuery.trim() === '' && (
+              <TrendingAnalytics theme={theme} />
+            )}
+
             {activeCategory === 'schedule' ? (
               <AiringSchedule onSelect={handleSelectAnime} theme={theme} />
+            ) : activeCategory === 'wiki' ? (
+              <WikiContext theme={theme} />
             ) : activeCategory === 'manga' ? (
               <MangaExplorer theme={theme} />
             ) : activeCategory === 'watch' ? (
               <WatchHub onSelectAnime={handleSelectAnimeById} theme={theme} />
             ) : activeCategory === 'about' ? (
               <AboutUs theme={theme} />
+            ) : activeCategory === 'articles' ? (
+              <EditorialArticles theme={theme} />
             ) : uniqueAnimeList.length === 0 ? (
               <div className="text-center py-20 bg-slate-900/10 border border-slate-850 rounded-2xl max-w-lg mx-auto p-6 space-y-3" id="empty-state-grid">
                 <Compass className="w-12 h-12 text-slate-750 mx-auto" />
@@ -1171,6 +1258,73 @@ export default function App() {
           </div>
         )}
 
+        {/* Static Publisher Content Sections for AdSense Verification & High-Value Reading */}
+        <section className={`mt-12 p-8 rounded-3xl border transition-all duration-300 space-y-8 ${
+          theme === 'light'
+            ? 'bg-slate-50 border-slate-200/80 text-slate-700 shadow-sm'
+            : 'bg-[#090911]/60 border-white/5 text-slate-350'
+        }`} id="educational-static-modules">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {/* Anime Trends Explained Module */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-500">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <h3 className={`font-sans font-black text-base tracking-tight ${
+                  theme === 'light' ? 'text-slate-800' : 'text-slate-200'
+                }`}>
+                  Anime Trends Explained: The Landscape of Modern Otaku Culture
+                </h3>
+              </div>
+              <div className="space-y-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400 text-justify">
+                <p>
+                  The world of Japanese animation is evolving at an unprecedented pace. In 2026, we are witnessing a substantial shift towards complex narrative systems and dark fantasy subversions. Traditional "zero-to-hero" Shonen blueprints have been adapted into fast-paced, high-stakes psychological dramas where protagonists deal with profound societal anxieties, ethical gray areas, and realistic consequences.
+                </p>
+                <p>
+                  Concurrently, international co-productions and advanced hybrid 3D-CGI choreography have elevated the visual standards of industry leading studios like MAPPA, Ufotable, and Wit Studio. Viewers no longer just seek action; they expect thematic depth, pristine environmental storytelling (often inspired by Shinto animism or eco-critical philosophies), and complex character development.
+                </p>
+                <p>
+                  As seasonal releases reach wider global streaming audiences, real-time scheduling tracking, user-curated libraries, and critical fan evaluations have become essential tools for discovering hidden gems amidst the hundreds of titles broadcasted annually.
+                </p>
+              </div>
+            </div>
+
+            {/* How to Use Anime Explorer Module */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <div className="p-1.5 rounded-lg bg-fuchsia-500/10 text-fuchsia-500">
+                  <Compass className="w-4 h-4" />
+                </div>
+                <h3 className={`font-sans font-black text-base tracking-tight ${
+                  theme === 'light' ? 'text-slate-800' : 'text-slate-200'
+                }`}>
+                  How to Use Anime Explorer: Maximize Your Discovery Experience
+                </h3>
+              </div>
+              <div className="space-y-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                <p>
+                  Anime Explorer is designed to serve as your comprehensive visual dashboard for exploring licensed anime metadata, active schedules, and community news. Here is how to fully leverage its features:
+                </p>
+                <ul className="list-disc list-inside space-y-1.5 pl-1 text-slate-500 dark:text-slate-400">
+                  <li>
+                    <strong className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Dynamic Categorization:</strong> Switch between current seasonal simulcasts, all-time highest-rated masterpieces, and up-to-date weekly airing calendars using the main navigation bar.
+                  </li>
+                  <li>
+                    <strong className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>3D Immersive Carousel:</strong> Tap the "3D View" mode to toggle an interactive, hardware-accelerated carousel layout that turns static grid results into a fluid dimensional showcase.
+                  </li>
+                  <li>
+                    <strong className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Watch List & Reminders:</strong> Star items to populate your personal Library Favorites. For ongoing seasonal releases, register customized in-app notification alerts so you never miss a newly broadcasted episode.
+                  </li>
+                  <li>
+                    <strong className={theme === 'light' ? 'text-slate-700' : 'text-slate-300'}>Integrated Reviews & Teasers:</strong> Deep-dive into detailed summaries, studio statistics, character casts, and official teasers directly within our sleek details overlay pane.
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* Google AdSense Footer-matched banner unit */}
         <AdSenseBanner adSlot="bottom-dashboard-banner" className="mt-8" />
       </main>
@@ -1194,6 +1348,19 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-medium">
+            <button
+              onClick={() => {
+                setSearchQuery('');
+                setActiveCategory('articles');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={`hover:text-blue-500 transition-colors flex items-center gap-1.5 cursor-pointer ${
+                activeCategory === 'articles' ? 'text-blue-500 font-bold' : ''
+              }`}
+            >
+              <Newspaper className="w-3.5 h-3.5" />
+              <span>Editorial & News</span>
+            </button>
             <button
               onClick={() => {
                 setSearchQuery('');
@@ -1292,11 +1459,15 @@ export default function App() {
         {selectedAnime && (
           <AnimeDetails
             anime={selectedAnime}
-            onClose={() => setSelectedAnime(null)}
+            onClose={handleCloseAnimeDetails}
             isFavorite={favorites.some((f) => f.mal_id === selectedAnime.mal_id)}
             onToggleFavorite={handleToggleFavorite}
             onAddReminder={handleAddReminder}
             isOnline={isOnline}
+            onSelectStudio={(studio) => {
+              setActiveStudioProfile(studio);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
         )}
       </AnimatePresence>

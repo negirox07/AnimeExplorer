@@ -21,11 +21,14 @@ import {
   Sparkles,
   Hash,
   GitBranch,
-  Play
+  Play,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { JikanAnime, AnimeCharacter, ViewingReminder } from '../types';
 import { fetchJikan } from '../lib/cache';
 import ReviewSystem from './ReviewSystem';
+import { renderTextWithGlossary } from './GlossaryTooltip';
 
 interface AnimeDetailsProps {
   anime: JikanAnime;
@@ -34,6 +37,7 @@ interface AnimeDetailsProps {
   onToggleFavorite: (e: React.MouseEvent, anime: JikanAnime) => void;
   onAddReminder: (reminder: Omit<ViewingReminder, 'id' | 'active'>) => void;
   isOnline: boolean;
+  onSelectStudio?: (studio: { id: number; name: string }) => void;
 }
 
 export default function AnimeDetails({
@@ -42,11 +46,13 @@ export default function AnimeDetails({
   isFavorite,
   onToggleFavorite,
   onAddReminder,
-  isOnline
+  isOnline,
+  onSelectStudio
 }: AnimeDetailsProps) {
   const [activeTab, setActiveTab] = useState<
     'info' | 'characters' | 'episodes' | 'relations' | 'news' | 'statistics' | 'recommendations' | 'schedule' | 'reviews'
   >('info');
+  const [isSynopsisExpanded, setIsSynopsisExpanded] = useState(false);
 
   const [characters, setCharacters] = useState<AnimeCharacter[]>([]);
   const [charsLoading, setCharsLoading] = useState(false);
@@ -326,9 +332,47 @@ export default function AnimeDetails({
                 <div className="space-y-6" id="tab-content-info">
                   <div className="space-y-2.5">
                     <h3 className="text-xs font-mono font-bold tracking-wider text-slate-400 dark:text-slate-500 uppercase">Synopsis</h3>
-                    <p className="text-slate-700 dark:text-slate-300 font-sans text-sm leading-relaxed whitespace-pre-line text-justify">
-                      {anime.synopsis || 'No synopsis available for this title.'}
-                    </p>
+                    {anime.synopsis ? (
+                      <div className="relative">
+                        <motion.div
+                          initial={false}
+                          animate={{ 
+                            height: isSynopsisExpanded || anime.synopsis.length <= 280 ? 'auto' : 96 
+                          }}
+                          transition={{ duration: 0.35, ease: [0.25, 1, 0.5, 1] }}
+                          className="overflow-hidden relative"
+                        >
+                          <p className="text-slate-700 dark:text-slate-300 font-sans text-sm leading-relaxed whitespace-pre-line text-justify pb-1">
+                            {renderTextWithGlossary(anime.synopsis)}
+                          </p>
+                          
+                          {/* Premium fade out effect when collapsed */}
+                          {!isSynopsisExpanded && anime.synopsis.length > 280 && (
+                            <div className="absolute bottom-0 left-0 right-0 h-10 bg-gradient-to-t from-white dark:from-slate-950 to-transparent pointer-events-none" />
+                          )}
+                        </motion.div>
+
+                        {/* Read More / Read Less button */}
+                        {anime.synopsis.length > 280 && (
+                          <button
+                            onClick={() => setIsSynopsisExpanded(!isSynopsisExpanded)}
+                            className="mt-1.5 flex items-center gap-1.5 text-xs font-bold text-blue-500 dark:text-fuchsia-400 hover:text-blue-600 dark:hover:text-fuchsia-300 transition-colors focus:outline-none cursor-pointer"
+                            id="btn-synopsis-toggle"
+                          >
+                            <span>{isSynopsisExpanded ? 'Read Less' : 'Read More'}</span>
+                            {isSynopsisExpanded ? (
+                              <ChevronUp className="w-3.5 h-3.5" />
+                            ) : (
+                              <ChevronDown className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-slate-500 dark:text-slate-400 font-sans text-sm italic">
+                        No synopsis available for this title.
+                      </p>
+                    )}
                   </div>
 
                   {/* Fact Sheet Grid */}
@@ -353,11 +397,29 @@ export default function AnimeDetails({
                         {anime.season && anime.year ? `${anime.season} ${anime.year}` : 'TBA'}
                       </span>
                     </div>
-                    <div className="space-y-1 col-span-2">
+                    <div className="space-y-1.5 col-span-2">
                       <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono uppercase block">Studios</span>
-                      <span className="text-xs text-slate-800 dark:text-slate-200 font-sans font-bold truncate block">
-                        {anime.studios?.map((s) => s.name).join(', ') || 'N/A'}
-                      </span>
+                      {anime.studios && anime.studios.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5 mt-0.5">
+                          {anime.studios.map((s) => (
+                            <button
+                              key={s.mal_id}
+                              onClick={() => {
+                                if (onSelectStudio) {
+                                  onSelectStudio({ id: s.mal_id, name: s.name });
+                                  onClose();
+                                }
+                              }}
+                              className="px-2 py-0.5 rounded bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/5 hover:border-blue-500 hover:text-blue-500 dark:hover:border-fuchsia-400 dark:hover:text-fuchsia-400 text-xs font-sans font-bold transition-all cursor-pointer text-slate-700 dark:text-slate-300"
+                              title={`View ${s.name} Studio Profile`}
+                            >
+                              {s.name}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-800 dark:text-slate-200 font-sans font-bold block">N/A</span>
+                      )}
                     </div>
                   </div>
 
