@@ -26,7 +26,8 @@ import {
   Newspaper,
   ChevronRight,
   BookMarked,
-  Map as MapIcon
+  Map as MapIcon,
+  Shield
 } from 'lucide-react';
 import { JikanAnime, ViewingReminder, InAppNotification } from './types';
 import ContentIndex from './components/ContentIndex';
@@ -46,6 +47,7 @@ import SEOManager from './components/SEOManager';
 import TrendingAnalytics from './components/TrendingAnalytics';
 import StudioProfile from './components/StudioProfile';
 import WikiContext from './components/WikiContext';
+import PrivacyPolicyModal, { CookieConsentBanner } from './components/PrivacyPolicyModal';
 
 export default function App() {
   // Navigation & Category states
@@ -61,6 +63,7 @@ export default function App() {
   const [sortBy, setSortBy] = useState<'default' | 'rating' | 'popularity' | 'release'>('default');
   const [activeStudioProfile, setActiveStudioProfile] = useState<{ id: number; name: string } | null>(null);
   const [isContentIndexOpen, setIsContentIndexOpen] = useState(false);
+  const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
   
   // Prevent duplicate keys when rendering arrays of anime elements
   const uniqueAnimeList = useMemo(() => {
@@ -1633,6 +1636,14 @@ export default function App() {
               <span>About Us</span>
             </button>
             <button
+              onClick={() => setIsPrivacyOpen(true)}
+              className="hover:text-blue-500 transition-colors flex items-center gap-1.5 cursor-pointer text-slate-500 dark:text-slate-400"
+              id="privacy-footer-link"
+            >
+              <Shield className="w-3.5 h-3.5" />
+              <span>Privacy & Disclosures</span>
+            </button>
+            <button
               onClick={() => setIsContentIndexOpen(true)}
               className="hover:text-purple-500 text-purple-600 dark:text-purple-400 font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
               id="content-index-footer-link"
@@ -1751,6 +1762,17 @@ export default function App() {
           />
         )}
       </AnimatePresence>
+
+      {/* AdSense Privacy Policy Modal & Consent Banner */}
+      <PrivacyPolicyModal
+        isOpen={isPrivacyOpen}
+        onClose={() => setIsPrivacyOpen(false)}
+        theme={theme}
+      />
+      <CookieConsentBanner
+        onOpenPrivacy={() => setIsPrivacyOpen(true)}
+        theme={theme}
+      />
     </div>
   );
 }

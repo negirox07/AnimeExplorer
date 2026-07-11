@@ -93,7 +93,7 @@ export default function MangaExplorer({ theme }: MangaExplorerProps) {
     setIsLoading(true);
     setErrorMsg(null);
 
-    let endpoint = '/top/manga';
+    let endpoint = '/top/manga?sfw=true';
     if (debouncedSearch.trim() !== '') {
       endpoint = `/manga?q=${encodeURIComponent(debouncedSearch)}&sfw=true`;
       if (selectedGenre) {
