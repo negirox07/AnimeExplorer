@@ -6,7 +6,7 @@
     
     <!-- SEO Master Meta Tags -->
     <title>Anime Explorer - 3D Interactive Anime Database & Watch Schedules</title>
-    <meta name="description" content="Browse, discover, and search your favorite anime instantly with Anime Explorer. Features immersive 3D parallax & warp-speed showrooms, detailed seasonal schedules, studio & genre filtering, custom release reminders, and offline caching support." />
+    <meta name="description" content="Browse, discover, and search anime instantly with Anime Explorer — 3D showrooms, seasonal schedules, studio & genre filters, and watch reminders." />
     <meta name="keywords" content="Anime Explorer, 3D Anime database, anime schedule, watch reminders, manga explore, Jikan API, anime search engine, otaku tracker, anime list ratings" />
     <meta name="author" content="Anime Explorer Team" />
     <meta name="robots" content="index, follow" />
@@ -14,7 +14,7 @@
 
     <!-- Open Graph Protocol (Facebook, WhatsApp, Discord, LinkedIn) -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://ais-pre-qlddhbmsqitmqjvapogu62-820621543152.us-east1.run.app" />
+    <meta property="og:url" content="https://animehanama.netlify.app/" />
     <meta property="og:title" content="Anime Explorer - 3D Interactive Anime Database & Watch Schedules" />
     <meta property="og:description" content="Discover, search, and organize your favorite anime lists. Includes real-time seasonal schedules, custom notifications, 3D tilt-card interactive showrooms, and offline capability." />
     <meta property="og:image" content="https://images.unsplash.com/photo-1578632767115-351597cf2477?q=80&w=1200&auto=format&fit=crop" />
@@ -22,16 +22,30 @@
 
     <!-- Twitter Card Protocol -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:url" content="https://ais-pre-qlddhbmsqitmqjvapogu62-820621543152.us-east1.run.app" />
+    <meta name="twitter:url" content="https://animehanama.netlify.app/" />
     <meta name="twitter:title" content="Anime Explorer - 3D Interactive Anime Database & Watch Schedules" />
     <meta name="twitter:description" content="Experience anime exploration in stunning 3D. Set active reminders, track manga releases, filter by studio, and browse offline lists." />
     <meta name="twitter:image" content="https://images.unsplash.com/photo-1578632767115-351597cf2477?q=80&w=1200&auto=format&fit=crop" />
 
     <!-- Canonical Tag -->
-    <link rel="canonical" href="https://ais-pre-qlddhbmsqitmqjvapogu62-820621543152.us-east1.run.app" />
+    <link rel="canonical" href="https://animehanama.netlify.app/" />
+
+    <!-- Google AdSense site ownership verification -->
+    <meta name="google-adsense-account" content="ca-pub-9187440931404634">
 
     <!-- Google AdSense Auto Ads integration -->
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9187440931404634" crossorigin="anonymous"></script>
+    <script>
+      (adsbygoogle = window.adsbygoogle || []).push({
+        google_ad_client: "ca-pub-9187440931404634",
+        enable_page_level_ads: true
+      });
+      // Start paused: this is a client-rendered SPA, so the very first paint
+      // is an empty <div id="root">. App.tsx lifts the pause once real
+      // content is mounted and re-pauses on low-content screens (loading,
+      // errors, the Sitemap/Reminders overlays) — see src/lib/ads.ts.
+      window.adsbygoogle.pauseAdRequests = 1;
+    </script>
   </head>
   <body class="bg-slate-950 text-slate-100">
     <div id="root"></div>

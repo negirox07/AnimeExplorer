@@ -78,13 +78,16 @@ export default function SEOManager({ selectedAnime, activeStudioProfile, activeC
   useEffect(() => {
     // Default site values (fallback)
     const defaultTitle = 'Anime Explorer - 3D Interactive Anime Database & Watch Schedules';
-    const defaultDesc = 'Browse, discover, and search your favorite anime instantly with Anime Explorer. Features immersive 3D parallax & warp-speed showrooms, detailed seasonal schedules, studio & genre filtering, custom release reminders, and offline caching support.';
+    const defaultDesc = 'Browse, discover, and search anime instantly with Anime Explorer — 3D showrooms, seasonal schedules, studio & genre filters, and watch reminders.';
     const defaultImage = 'https://images.unsplash.com/photo-1578632767115-351597cf2477?q=80&w=1200&auto=format&fit=crop';
     
     let title = defaultTitle;
     let description = defaultDesc;
     let imageUrl = defaultImage;
-    let canonicalUrl = window.location.href;
+    // 'season' is the default landing view — treat it as the homepage itself
+    // rather than a distinct "?category=season" URL, so the root URL keeps
+    // its own canonical instead of self-cannibalizing into a query variant.
+    let canonicalUrl = `${window.location.origin}/`;
 
     if (selectedAnime) {
       // Customize meta metadata for active Anime
@@ -106,7 +109,7 @@ export default function SEOManager({ selectedAnime, activeStudioProfile, activeC
       title = `${activeStudioProfile.name} Studio Profile | Anime Explorer`;
       description = `Explore iconic animated masterpieces, historical narratives, legacy summaries, and production catalog rankings for ${activeStudioProfile.name} on Anime Explorer.`;
       canonicalUrl = `${window.location.origin}/?studio=${activeStudioProfile.id}`;
-    } else if (activeCategory) {
+    } else if (activeCategory && activeCategory !== 'season') {
       // Customize meta metadata for active Category page
       const catNames: Record<string, string> = {
         season: 'Trending This Season',

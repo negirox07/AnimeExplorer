@@ -40,7 +40,6 @@ import RemindersDrawer from './components/RemindersDrawer';
 import AiringSchedule from './components/AiringSchedule';
 import MangaExplorer from './components/MangaExplorer';
 import WatchHub from './components/WatchHub';
-import { AdSenseBanner } from './components/AdSenseBanner';
 import AboutUs from './components/AboutUs';
 import EditorialArticles from './components/EditorialArticles';
 import SEOManager from './components/SEOManager';
@@ -48,6 +47,7 @@ import TrendingAnalytics from './components/TrendingAnalytics';
 import StudioProfile from './components/StudioProfile';
 import WikiContext from './components/WikiContext';
 import PrivacyPolicyModal, { CookieConsentBanner } from './components/PrivacyPolicyModal';
+import { setAdsPaused } from './lib/ads';
 
 export default function App() {
   // Navigation & Category states
@@ -204,6 +204,15 @@ export default function App() {
     };
   }, [activeCategory, debouncedSearch]);
 
+  // AdSense Auto Ads policy guard: pause ad requests while the app is on a
+  // screen with no/low publisher content or one whose purpose is purely
+  // navigation/alerts (loading, network error, or the Sitemap / Reminders
+  // overlays), and resume them once real editorial/anime content is showing.
+  useEffect(() => {
+    const isLowContentScreen = isLoading || !!errorMsg || isContentIndexOpen || isDrawerOpen || isPrivacyOpen;
+    setAdsPaused(isLowContentScreen);
+  }, [isLoading, errorMsg, isContentIndexOpen, isDrawerOpen, isPrivacyOpen]);
+
   // Handle Search Debouncing (wait 600ms to avoid overwhelming API)
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -296,14 +305,21 @@ export default function App() {
     localStorage.setItem('anime_theme', theme);
   }, [theme]);
 
-  // Sync activeCategory to URL query parameters for SEO crawlers and shareability
+  // Sync activeCategory to URL query parameters for SEO crawlers and shareability.
+  // 'season' is the default landing view, so it's treated as equivalent to the
+  // bare homepage — otherwise every fresh visit to "/" would immediately rewrite
+  // itself to "/?category=season" and the homepage would never keep its own
+  // canonical URL (see SEOManager.tsx for the matching canonical-tag fix).
   useEffect(() => {
-    if (activeCategory) {
-      const url = new URL(window.location.href);
-      if (url.searchParams.get('category') !== activeCategory) {
-        url.searchParams.set('category', activeCategory);
-        window.history.pushState({}, '', url.toString());
+    const url = new URL(window.location.href);
+    if (activeCategory === 'season') {
+      if (url.searchParams.has('category')) {
+        url.searchParams.delete('category');
+        window.history.replaceState({}, '', url.toString());
       }
+    } else if (url.searchParams.get('category') !== activeCategory) {
+      url.searchParams.set('category', activeCategory);
+      window.history.pushState({}, '', url.toString());
     }
   }, [activeCategory]);
 
@@ -978,8 +994,9 @@ export default function App() {
           })}
         </div>
 
-        {/* Google AdSense Premium Banner unit */}
-        <AdSenseBanner adSlot="top-dashboard-banner" className="my-2" />
+        {/* Manual banner slot intentionally omitted: no real AdSense ad-unit
+            ID exists for this placement yet. Google Auto Ads (index.html)
+            handles ad placement sitewide instead — see src/lib/ads.ts. */}
 
         {/* Active Title Banner */}
         <div className="flex justify-between items-center flex-wrap gap-4 border-b border-slate-200/60 dark:border-white/5 pb-5">
@@ -1586,8 +1603,8 @@ export default function App() {
           </div>
         </section>
 
-        {/* Google AdSense Footer-matched banner unit */}
-        <AdSenseBanner adSlot="bottom-dashboard-banner" className="mt-8" />
+        {/* Manual banner slot intentionally omitted: see note above the
+            top-dashboard placement — Auto Ads handles placement instead. */}
       </main>
 
       {/* Footer component */}

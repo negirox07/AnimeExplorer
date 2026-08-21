@@ -18,7 +18,19 @@ export const AdSenseBanner: React.FC<AdSenseBannerProps> = ({
 }) => {
   const [isAdBlocked, setIsAdBlocked] = useState(false);
 
+  // A real AdSense ad slot ID is a numeric string (e.g. "1234567890"), created
+  // for this ad unit in the AdSense dashboard. Placeholder/descriptive slot
+  // names (e.g. "top-dashboard-banner") are not valid and Google will refuse
+  // to fill them, so we only attempt the ad request for a real numeric slot.
+  const hasValidSlot = /^\d+$/.test(adSlot);
+
   useEffect(() => {
+    if (!hasValidSlot) {
+      // No real slot configured yet — skip the ad request. Page-level Auto
+      // Ads (enabled in index.html) still serves ads elsewhere on the page.
+      return;
+    }
+
     // Check if adsbygoogle script loaded or is blocked
     const adsScript = document.querySelector('script[src*="adsbygoogle"]');
     if (!adsScript) {
@@ -33,7 +45,11 @@ export const AdSenseBanner: React.FC<AdSenseBannerProps> = ({
       console.warn('AdSense initialization was blocked or script is missing:', error);
       setIsAdBlocked(true);
     }
-  }, [adSlot]);
+  }, [adSlot, hasValidSlot]);
+
+  if (!hasValidSlot) {
+    return null;
+  }
 
   return (
     <div 
