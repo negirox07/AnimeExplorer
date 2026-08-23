@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { JikanAnime } from '../types';
+import { JikanAnime, JikanCharacterBrief, JikanPersonBrief } from '../types';
 
 interface SEOManagerProps {
   selectedAnime: JikanAnime | null;
   activeStudioProfile?: { id: number; name: string } | null;
   activeCategory?: string;
+  selectedCharacter?: JikanCharacterBrief | null;
+  selectedPerson?: JikanPersonBrief | null;
 }
 
 // Map of high-value static editorial articles to keep SEO indexable
@@ -51,7 +53,7 @@ const ARTICLE_METADATA: Record<string, { title: string; summary: string; image: 
   }
 };
 
-export default function SEOManager({ selectedAnime, activeStudioProfile, activeCategory }: SEOManagerProps) {
+export default function SEOManager({ selectedAnime, activeStudioProfile, activeCategory, selectedCharacter, selectedPerson }: SEOManagerProps) {
   const [activeArticleId, setActiveArticleId] = useState<string | null>(null);
 
   // Poll search query parameter changes automatically (decoupled detection)
@@ -97,6 +99,18 @@ export default function SEOManager({ selectedAnime, activeStudioProfile, activeC
         : `Check out full dynamic statistics, trailers, episodes details, character profiles, and casting records for ${selectedAnime.title} on Anime Explorer.`;
       imageUrl = selectedAnime.images?.jpg?.large_image_url || selectedAnime.images?.jpg?.image_url || defaultImage;
       canonicalUrl = `${window.location.origin}/?anime=${selectedAnime.mal_id}`;
+    } else if (selectedCharacter) {
+      // Customize meta metadata for the open Character profile
+      title = `${selectedCharacter.name} (Character) | Anime Explorer`;
+      description = `Explore anime & manga appearances, voice actor credits, and community favorites for the character ${selectedCharacter.name} on Anime Explorer.`;
+      imageUrl = selectedCharacter.images?.jpg?.image_url || selectedCharacter.images?.webp?.image_url || defaultImage;
+      canonicalUrl = `${window.location.origin}/?character=${selectedCharacter.mal_id}`;
+    } else if (selectedPerson) {
+      // Customize meta metadata for the open Voice Actor / Staff profile
+      title = `${selectedPerson.name} (Voice Actor & Staff) | Anime Explorer`;
+      description = `Explore the career, voice acting roles, and anime staff credits of ${selectedPerson.name} on Anime Explorer.`;
+      imageUrl = selectedPerson.images?.jpg?.image_url || defaultImage;
+      canonicalUrl = `${window.location.origin}/?person=${selectedPerson.mal_id}`;
     } else if (activeArticleId && ARTICLE_METADATA[activeArticleId]) {
       // Customize meta metadata for active Editorial Article
       const article = ARTICLE_METADATA[activeArticleId];
@@ -113,10 +127,13 @@ export default function SEOManager({ selectedAnime, activeStudioProfile, activeC
       // Customize meta metadata for active Category page
       const catNames: Record<string, string> = {
         season: 'Trending This Season',
-        top: 'All-Time Top Rating',
+        top: 'Rankings Hub',
+        seasons: 'Season Archive',
         favorites: 'My Library Favorites',
         reminders: 'Active Watch List',
         schedule: 'Airing Schedules',
+        characters: 'Character Directory',
+        people: 'Voice Actors & Staff Directory',
         manga: 'Explore Manga & Novels',
         watch: 'Teasers & Reviews Feed',
         about: 'About Us',
@@ -194,6 +211,12 @@ export default function SEOManager({ selectedAnime, activeStudioProfile, activeC
         'worstRating': '1',
         'ratingCount': selectedAnime.scored_by || 100
       } : undefined
+    } : (selectedCharacter || selectedPerson) ? {
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      'name': (selectedCharacter || selectedPerson)!.name,
+      'image': imageUrl,
+      'description': description
     } : {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
@@ -204,7 +227,7 @@ export default function SEOManager({ selectedAnime, activeStudioProfile, activeC
 
     schemaScript.textContent = JSON.stringify(schemaObj);
 
-  }, [selectedAnime, activeArticleId]);
+  }, [selectedAnime, activeArticleId, activeStudioProfile, activeCategory, selectedCharacter, selectedPerson]);
 
   return null;
 }

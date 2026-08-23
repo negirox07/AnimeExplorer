@@ -92,3 +92,63 @@ export interface InAppNotification {
   date: string;
   read: boolean;
 }
+
+// --- Jikan "Characters" & "People" (voice actors / staff) surface ---
+
+export interface JikanCharacterBrief {
+  mal_id: number;
+  url?: string;
+  images?: AnimeImages;
+  name: string;
+  favorites?: number;
+}
+
+export interface JikanCharacterFull extends JikanCharacterBrief {
+  name_kanji?: string | null;
+  nicknames?: string[];
+  about?: string | null;
+  anime?: Array<{ role: string; anime: JikanAnime }>;
+  manga?: Array<{ role: string; manga: any }>;
+  voices?: Array<{ role: string; language: string; person: JikanPersonBrief }>;
+}
+
+export interface JikanPersonBrief {
+  mal_id: number;
+  url?: string;
+  images?: { jpg?: { image_url: string } };
+  name: string;
+  favorites?: number;
+}
+
+export interface JikanPersonFull extends JikanPersonBrief {
+  given_name?: string | null;
+  family_name?: string | null;
+  alternate_names?: string[];
+  birthday?: string | null;
+  website_url?: string | null;
+  about?: string | null;
+  anime?: Array<{ position: string; anime: JikanAnime }>;
+  voices?: Array<{ role: string; anime: JikanAnime; character: JikanCharacterBrief }>;
+}
+
+// --- Jikan Reviews (used by the Rankings Hub "Community Reviews" tab) ---
+
+export interface JikanReview {
+  mal_id: number;
+  type?: string;
+  score?: number;
+  review: string;
+  reactions?: Record<string, number>;
+  is_spoiler?: boolean;
+  is_preliminary?: boolean;
+  date: string;
+  user?: { username: string; images?: { jpg?: { image_url: string } } };
+  entry: { mal_id: number; url?: string; images?: AnimeImages; title: string };
+}
+
+// --- Jikan Seasons Archive ---
+
+export interface SeasonListEntry {
+  year: number;
+  seasons: string[];
+}

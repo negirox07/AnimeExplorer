@@ -25,7 +25,7 @@ import {
   ChevronDown,
   ChevronUp
 } from 'lucide-react';
-import { JikanAnime, AnimeCharacter, ViewingReminder } from '../types';
+import { JikanAnime, AnimeCharacter, ViewingReminder, JikanCharacterBrief } from '../types';
 import { fetchJikan } from '../lib/cache';
 import ReviewSystem from './ReviewSystem';
 import { renderTextWithGlossary } from './GlossaryTooltip';
@@ -38,6 +38,7 @@ interface AnimeDetailsProps {
   onAddReminder: (reminder: Omit<ViewingReminder, 'id' | 'active'>) => void;
   isOnline: boolean;
   onSelectStudio?: (studio: { id: number; name: string }) => void;
+  onSelectCharacter?: (character: JikanCharacterBrief) => void;
 }
 
 export default function AnimeDetails({
@@ -47,7 +48,8 @@ export default function AnimeDetails({
   onToggleFavorite,
   onAddReminder,
   isOnline,
-  onSelectStudio
+  onSelectStudio,
+  onSelectCharacter
 }: AnimeDetailsProps) {
   const [activeTab, setActiveTab] = useState<
     'info' | 'characters' | 'episodes' | 'relations' | 'news' | 'statistics' | 'recommendations' | 'schedule' | 'reviews'
@@ -490,9 +492,11 @@ export default function AnimeDetails({
                       {characters.map((char) => {
                         const cImg = char.character.images?.jpg?.image_url || char.character.images?.webp?.image_url || '';
                         return (
-                          <div
+                          <button
                             key={char.character.mal_id}
-                            className="bg-slate-50 dark:bg-white/5 p-2.5 rounded-xl border border-slate-200/60 dark:border-white/5 flex gap-3 hover:border-blue-400/50 dark:hover:border-fuchsia-500/20 transition-all group"
+                            onClick={() => onSelectCharacter?.(char.character)}
+                            disabled={!onSelectCharacter}
+                            className="text-left bg-slate-50 dark:bg-white/5 p-2.5 rounded-xl border border-slate-200/60 dark:border-white/5 flex gap-3 hover:border-blue-400/50 dark:hover:border-fuchsia-500/20 transition-all group disabled:cursor-default"
                           >
                             <div className="w-11 h-14 rounded overflow-hidden shrink-0 bg-slate-100 dark:bg-slate-950 border border-slate-200/50 dark:border-white/5">
                               <img src={cImg} alt={char.character.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
@@ -505,7 +509,7 @@ export default function AnimeDetails({
                                 {char.role}
                               </span>
                             </div>
-                          </div>
+                          </button>
                         );
                       })}
                     </div>

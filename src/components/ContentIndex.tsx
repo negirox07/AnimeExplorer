@@ -16,7 +16,11 @@ import {
   Bell, 
   Info,
   ChevronRight,
-  ExternalLink
+  ExternalLink,
+  Trophy,
+  Users,
+  Mic2,
+  History
 } from 'lucide-react';
 import { JikanAnime } from '../types';
 
@@ -31,8 +35,11 @@ interface ContentIndexProps {
 
 const CATEGORIES = [
   { id: 'season', label: 'Trending This Season', icon: Flame, desc: 'Hot simulcasts and newly released episodes' },
-  { id: 'top', label: 'All-Time Top Rating', icon: Star, desc: 'Highest scored historical masterpieces' },
+  { id: 'top', label: 'Rankings Hub', icon: Trophy, desc: 'Leaderboards for anime, manga, characters, voice actors & reviews' },
+  { id: 'seasons', label: 'Season Archive', icon: History, desc: 'Browse every broadcast season on record' },
   { id: 'schedule', label: 'Airing Schedules', icon: Calendar, desc: 'Weekly broadcast synchronization' },
+  { id: 'characters', label: 'Character Directory', icon: Users, desc: 'Search & browse the anime/manga cast, ranked by favorites' },
+  { id: 'people', label: 'Voice Actors & Staff', icon: Mic2, desc: 'Search & browse seiyū, directors, and production staff' },
   { id: 'wiki', label: 'Trope Scholar Wiki', icon: BookMarked, desc: 'Narrative devices & otaku terminology dictionary' },
   { id: 'manga', label: 'Explore Manga & Novels', icon: BookOpen, desc: 'Publishing ecosystem & sequential art history' },
   { id: 'articles', label: 'Editorial & News', icon: Newspaper, desc: 'Socio-cultural reviews and essays' },

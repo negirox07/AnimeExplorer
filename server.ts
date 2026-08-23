@@ -217,13 +217,16 @@ Ensure the narrative is highly educational, unique, and written in an editorial 
     'otaku-metadata-jikan'
   ];
 
-  // 10 high-value category pages
+  // 13 high-value category pages
   const staticCategories = [
     'season',
     'top',
+    'seasons',
     'favorites',
     'reminders',
     'schedule',
+    'characters',
+    'people',
     'manga',
     'watch',
     'about',

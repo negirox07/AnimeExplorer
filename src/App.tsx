@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Search,
   Tv,
-  Star,
   Heart,
   Bell,
   Sun,
@@ -27,9 +26,13 @@ import {
   ChevronRight,
   BookMarked,
   Map as MapIcon,
-  Shield
+  Shield,
+  Users,
+  Mic2,
+  Trophy,
+  History
 } from 'lucide-react';
-import { JikanAnime, ViewingReminder, InAppNotification } from './types';
+import { JikanAnime, ViewingReminder, InAppNotification, JikanCharacterBrief, JikanCharacterFull, JikanPersonBrief, JikanPersonFull } from './types';
 import ContentIndex from './components/ContentIndex';
 import { fetchJikan, cache } from './lib/cache';
 import ThreeDBackground from './components/ThreeDBackground';
@@ -48,10 +51,16 @@ import StudioProfile from './components/StudioProfile';
 import WikiContext from './components/WikiContext';
 import PrivacyPolicyModal, { CookieConsentBanner } from './components/PrivacyPolicyModal';
 import { setAdsPaused } from './lib/ads';
+import CharacterDirectory from './components/CharacterDirectory';
+import CharacterProfile from './components/CharacterProfile';
+import PeopleDirectory from './components/PeopleDirectory';
+import PersonProfile from './components/PersonProfile';
+import SeasonArchive from './components/SeasonArchive';
+import RankingsHub from './components/RankingsHub';
 
 export default function App() {
   // Navigation & Category states
-  const [activeCategory, setActiveCategory] = useState<'season' | 'top' | 'favorites' | 'reminders' | 'schedule' | 'manga' | 'watch' | 'about' | 'articles' | 'wiki'>('season');
+  const [activeCategory, setActiveCategory] = useState<'season' | 'top' | 'favorites' | 'reminders' | 'schedule' | 'manga' | 'watch' | 'about' | 'articles' | 'wiki' | 'characters' | 'people' | 'seasons'>('season');
   const [isRollingRandom, setIsRollingRandom] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | '3d'>('grid');
   const [backgroundStyle, setBackgroundStyle] = useState<'constellation' | 'warp'>('constellation');
@@ -62,6 +71,8 @@ export default function App() {
   const [selectedStudioId, setSelectedStudioId] = useState<number | null>(null);
   const [sortBy, setSortBy] = useState<'default' | 'rating' | 'popularity' | 'release'>('default');
   const [activeStudioProfile, setActiveStudioProfile] = useState<{ id: number; name: string } | null>(null);
+  const [selectedCharacter, setSelectedCharacter] = useState<JikanCharacterBrief | null>(null);
+  const [selectedPerson, setSelectedPerson] = useState<JikanPersonBrief | null>(null);
   const [isContentIndexOpen, setIsContentIndexOpen] = useState(false);
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
   
@@ -252,7 +263,7 @@ export default function App() {
 
     const catParam = params.get('category') || params.get('cat');
     if (catParam) {
-      const validCats = ['season', 'top', 'favorites', 'reminders', 'schedule', 'manga', 'watch', 'about', 'articles', 'wiki'];
+      const validCats = ['season', 'top', 'favorites', 'reminders', 'schedule', 'manga', 'watch', 'about', 'articles', 'wiki', 'characters', 'people', 'seasons'];
       if (validCats.includes(catParam)) {
         setActiveCategory(catParam as any);
       }
@@ -288,6 +299,26 @@ export default function App() {
         setTimeout(() => {
           handleSelectAnimeById(animeId);
         }, 500);
+      }
+    }
+
+    // Deep-link into a Character or Person profile. Only the mal_id is known
+    // from the URL alone, so we seed a placeholder name/image — the profile
+    // overlay fetches the full record on mount and reports back via
+    // onLoaded, which fills in the real name for SEO metadata.
+    const characterIdStr = params.get('character');
+    if (characterIdStr) {
+      const characterId = parseInt(characterIdStr, 10);
+      if (!isNaN(characterId)) {
+        setSelectedCharacter({ mal_id: characterId, name: 'Character' });
+      }
+    }
+
+    const personIdStr = params.get('person');
+    if (personIdStr) {
+      const personId = parseInt(personIdStr, 10);
+      if (!isNaN(personId)) {
+        setSelectedPerson({ mal_id: personId, name: 'Person' });
       }
     }
   }, []);
@@ -338,6 +369,33 @@ export default function App() {
       }
     }
   }, [activeStudioProfile]);
+
+  // Sync selectedCharacter/selectedPerson to URL query parameters for SEO crawlers and shareability
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (selectedCharacter) {
+      if (url.searchParams.get('character') !== selectedCharacter.mal_id.toString()) {
+        url.searchParams.set('character', selectedCharacter.mal_id.toString());
+        window.history.pushState({}, '', url.toString());
+      }
+    } else if (url.searchParams.has('character')) {
+      url.searchParams.delete('character');
+      window.history.pushState({}, '', url.toString());
+    }
+  }, [selectedCharacter]);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (selectedPerson) {
+      if (url.searchParams.get('person') !== selectedPerson.mal_id.toString()) {
+        url.searchParams.set('person', selectedPerson.mal_id.toString());
+        window.history.pushState({}, '', url.toString());
+      }
+    } else if (url.searchParams.has('person')) {
+      url.searchParams.delete('person');
+      window.history.pushState({}, '', url.toString());
+    }
+  }, [selectedPerson]);
 
   // Web Speech API Voice Search Support
   const [isListening, setIsListening] = useState(false);
@@ -446,8 +504,9 @@ export default function App() {
         return;
       }
 
-      // 1.5 Premium Custom sub-portals (Schedules, Manga, Teasers, About, Articles)
-      if (['schedule', 'manga', 'watch', 'about', 'articles'].includes(activeCategory)) {
+      // 1.5 Premium Custom sub-portals (Schedules, Manga, Teasers, About, Articles, Rankings, Characters, People, Season Archive)
+      // — these self-contained hubs manage their own Jikan fetching internally.
+      if (['schedule', 'manga', 'watch', 'about', 'articles', 'top', 'characters', 'people', 'seasons'].includes(activeCategory)) {
         setIsLoading(false);
         return;
       }
@@ -456,9 +515,6 @@ export default function App() {
       if (activeCategory === 'season') {
         const seasonData = await fetchJikan<JikanAnime[]>('/seasons/now?limit=20');
         setAnimeList(seasonData);
-      } else if (activeCategory === 'top') {
-        const topData = await fetchJikan<JikanAnime[]>('/top/anime?limit=20');
-        setAnimeList(topData);
       } else if (activeCategory === 'favorites') {
         setAnimeList(favorites);
       } else if (activeCategory === 'reminders') {
@@ -678,6 +734,9 @@ export default function App() {
 
   // Select anime detail directly
   const handleSelectAnime = (anime: JikanAnime) => {
+    // Only one detail overlay is shown at a time
+    setSelectedCharacter(null);
+    setSelectedPerson(null);
     setSelectedAnime(anime);
     // Force cache current anime details so it can be browsed offline later
     cache.set(`_anime_${anime.mal_id}`, anime);
@@ -688,6 +747,9 @@ export default function App() {
   };
 
   const handleSelectAnimeById = async (malId: number) => {
+    setSelectedCharacter(null);
+    setSelectedPerson(null);
+
     // Look in cache first
     const cached = cache.get<JikanAnime>(`_anime_${malId}`);
     if (cached) {
@@ -728,6 +790,27 @@ export default function App() {
     window.history.pushState({}, '', url.toString());
   };
 
+  const handleSelectCharacter = (character: JikanCharacterBrief) => {
+    // Only one detail overlay is shown at a time
+    setSelectedAnime(null);
+    setSelectedPerson(null);
+    setSelectedCharacter(character);
+  };
+
+  const handleCloseCharacterProfile = () => {
+    setSelectedCharacter(null);
+  };
+
+  const handleSelectPerson = (person: JikanPersonBrief) => {
+    setSelectedAnime(null);
+    setSelectedCharacter(null);
+    setSelectedPerson(person);
+  };
+
+  const handleClosePersonProfile = () => {
+    setSelectedPerson(null);
+  };
+
   const handleRollRandom = async () => {
     if (isRollingRandom) return;
     setIsRollingRandom(true);
@@ -758,10 +841,12 @@ export default function App() {
     }`} id="main-app-container">
       
       {/* Dynamic SEO & OpenGraph Meta tags manager */}
-      <SEOManager 
-        selectedAnime={selectedAnime} 
+      <SEOManager
+        selectedAnime={selectedAnime}
         activeStudioProfile={activeStudioProfile}
         activeCategory={activeCategory}
+        selectedCharacter={selectedCharacter}
+        selectedPerson={selectedPerson}
       />
       
       {/* 3D Interactive Background (Supports Constellation & Warp Field Modes) */}
@@ -959,8 +1044,11 @@ export default function App() {
         <div className="flex gap-2.5 overflow-x-auto pb-1.5 scrollbar-hide shrink-0" id="category-scroller">
           {[
             { id: 'season', label: 'Trending This Season', icon: Flame },
-            { id: 'top', label: 'All-Time Top Rating', icon: Star },
+            { id: 'top', label: 'Rankings Hub', icon: Trophy },
+            { id: 'seasons', label: 'Season Archive', icon: History },
             { id: 'schedule', label: 'Airing Schedules', icon: Calendar },
+            { id: 'characters', label: 'Character Directory', icon: Users },
+            { id: 'people', label: 'Voice Actors & Staff', icon: Mic2 },
             { id: 'wiki', label: 'Trope Scholar Wiki', icon: BookMarked },
             { id: 'manga', label: 'Explore Manga & Novels', icon: BookOpen },
             { id: 'articles', label: 'Editorial & News', icon: Newspaper },
@@ -1009,11 +1097,21 @@ export default function App() {
               ) : activeCategory === 'season' ? (
                 <span>Trending This Season</span>
               ) : activeCategory === 'top' ? (
-                <span>All-Time Top Rating</span>
+                <span>Rankings Hub</span>
+              ) : activeCategory === 'seasons' ? (
+                <span>Season Archive</span>
               ) : activeCategory === 'schedule' ? (
                 <span>Weekly Airing Schedules</span>
+              ) : activeCategory === 'characters' ? (
+                <span>Character Directory</span>
+              ) : activeCategory === 'people' ? (
+                <span>Voice Actors & Staff Directory</span>
+              ) : activeCategory === 'wiki' ? (
+                <span>Trope Scholar Wiki</span>
               ) : activeCategory === 'manga' ? (
                 <span>Explore Manga & Light Novels</span>
+              ) : activeCategory === 'articles' ? (
+                <span>Editorial & News Articles</span>
               ) : activeCategory === 'watch' ? (
                 <span>Trailers & Reviews Hub</span>
               ) : activeCategory === 'favorites' ? (
@@ -1029,6 +1127,14 @@ export default function App() {
             }`}>
               {activeCategory === 'about'
                 ? 'Connect with us, check out published NuGet libraries, and visit our ecosystem.'
+                : activeCategory === 'top'
+                ? 'Community-driven leaderboards for anime, manga, characters, voice actors, and the latest reviews.'
+                : activeCategory === 'seasons'
+                ? 'Browse every broadcast season on record, all the way back to the earliest years of television anime.'
+                : activeCategory === 'characters'
+                ? 'Search and browse the cast of the anime & manga universe, ranked by community favorites.'
+                : activeCategory === 'people'
+                ? 'Search and browse the voice actors, directors, and staff who bring anime to life.'
                 : isShowingCachedData
                 ? 'Displaying offline cached versions. Establish an internet connection to refresh.'
                 : 'Instantly synced with standard Jikan JCS metadata.'}
@@ -1036,7 +1142,7 @@ export default function App() {
           </div>
 
           {/* Controls Container */}
-          {!['schedule', 'manga', 'watch', 'about', 'articles', 'wiki'].includes(activeCategory) && (
+          {!['schedule', 'manga', 'watch', 'about', 'articles', 'wiki', 'top', 'seasons', 'characters', 'people'].includes(activeCategory) && (
             <div className="flex items-center gap-3.5 flex-wrap">
               {/* Genre Filter Dropdown */}
               {availableGenres.length > 0 && (
@@ -1162,7 +1268,7 @@ export default function App() {
               )}
 
               {/* 3D Feature Controls */}
-              {searchQuery.trim() === '' && ['season', 'top', 'favorites', 'reminders'].includes(activeCategory) && (
+              {searchQuery.trim() === '' && ['season', 'favorites', 'reminders'].includes(activeCategory) && (
                 <div className="flex items-center gap-3 flex-wrap">
                   {/* View Mode: Grid vs 3D Showroom */}
                   <div className={`p-1 rounded-xl flex items-center gap-1 border ${
@@ -1286,6 +1392,22 @@ export default function App() {
               <AboutUs theme={theme} />
             ) : activeCategory === 'articles' ? (
               <EditorialArticles theme={theme} />
+            ) : activeCategory === 'top' ? (
+              <RankingsHub
+                theme={theme}
+                onSelectAnime={handleSelectAnime}
+                onSelectAnimeById={handleSelectAnimeById}
+                favorites={favorites}
+                onToggleFavorite={handleToggleFavorite}
+                onSelectCharacter={handleSelectCharacter}
+                onSelectPerson={handleSelectPerson}
+              />
+            ) : activeCategory === 'seasons' ? (
+              <SeasonArchive theme={theme} onSelect={handleSelectAnime} favorites={favorites} onToggleFavorite={handleToggleFavorite} />
+            ) : activeCategory === 'characters' ? (
+              <CharacterDirectory theme={theme} onSelectCharacter={handleSelectCharacter} />
+            ) : activeCategory === 'people' ? (
+              <PeopleDirectory theme={theme} onSelectPerson={handleSelectPerson} />
             ) : uniqueAnimeList.length === 0 ? (
               <div className="space-y-12" id="empty-state-container">
                 {/* 1. Header Card explaining status */}
@@ -1762,6 +1884,35 @@ export default function App() {
               setActiveStudioProfile(studio);
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
+            onSelectCharacter={handleSelectCharacter}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Character Profile Overlay */}
+      <AnimatePresence>
+        {selectedCharacter && (
+          <CharacterProfile
+            character={selectedCharacter}
+            onClose={handleCloseCharacterProfile}
+            onSelectAnime={handleSelectAnime}
+            onSelectPerson={handleSelectPerson}
+            onLoaded={(full) => setSelectedCharacter({ mal_id: full.mal_id, name: full.name, images: full.images })}
+            theme={theme}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Voice Actor / Staff Profile Overlay */}
+      <AnimatePresence>
+        {selectedPerson && (
+          <PersonProfile
+            person={selectedPerson}
+            onClose={handleClosePersonProfile}
+            onSelectAnime={handleSelectAnime}
+            onSelectCharacter={handleSelectCharacter}
+            onLoaded={(full) => setSelectedPerson({ mal_id: full.mal_id, name: full.name, images: full.images })}
+            theme={theme}
           />
         )}
       </AnimatePresence>
